@@ -20,19 +20,20 @@ Padanan elemennya:
 ## Checklist
 
 - [x] Tahap 0: Fondasi (2026-12-28)
-- [ ] Tahap 1: Bentuk (blockout). Atap, kota, kamera, dan manusia berbaju zirah sudah terpasang; menunggu penilaian Candra di halaman
-- [ ] Tahap 2: Material dan suasana (arah gambar menunggu pilihan Candra, lihat "Standar kualitas")
-- [ ] Tahap 3: Bake cahaya (mulai dari uji satu lantai + satu kotak)
-- [ ] Tahap 4: Air
-- [ ] Tahap 5: Interaksi
-- [ ] Tahap 6: Performa dan polesan
+- [x] Tahap 1: Bentuk. Diganti total oleh film scroll di bawah
+- [x] Tahap 2: Material dan suasana (senja sampai malam)
+- [x] Tahap 3: Bake cahaya atap
+- [x] Tahap 4: Air (genangan dengan pantulan planar)
+- [x] Tahap 5: Interaksi (scroll enam babak). Menunggu penilaian Candra
+- [ ] Tahap 6: Performa dan polesan. Belum: uji FPS di layar tampil dan di HP sungguhan
 - [ ] Tahap 7: Deploy
 
 ## Cara menjalankan
 
 - `npm run dev:lab`: server pengembangan di http://localhost:5174/lab/
 - `npm run build:lab`: cek tipe, lalu build ke `public/lab/`
-- `blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --export lab-3d/public/pilot.glb`: bangun ulang karakter (hanya bila bentuknya diubah, sekitar 70 detik)
+- Karakter diubah: `build_pilot.py -- --save lab-3d/preview/pilot.blend`, lalu `blender -b --factory-startup -P lab-3d/tools/finish_pilot.py` (bake AO, ekspor `public/pilot.glb`)
+- Atap diubah: `blender -b --factory-startup -P lab-3d/tools/bake_roof.py` (menulis `roof.glb`, `roof-dusk.webp`, `roof-night.webp`; `-- --draft` untuk cepat)
 - `npm run build`: situs utama + lab sekaligus (dipakai CI dan server)
 
 ## Tahap 0: Fondasi
@@ -57,6 +58,38 @@ Padanan elemennya:
 | **Total** | **sekitar 134 KB** dari batas 1,5 MB |
 
 **Uji:** 390x844 dan 1440x900 di browser aplikasi (kubus tampil, konsol bersih, tidak ada scroll horizontal), Edge headless dengan `--disable-3d-apis` (poster dan 4 tautan tampil), `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
+
+## Film scroll enam babak (2026-12-28)
+
+**Permintaan Candra:** seestetik mungkin, setiap scroll komponennya berganti, latar dan robotnya ikut membawa komponen, selevel situs pemenang penghargaan. Keputusan visual diserahkan ke pembuat.
+
+| Waktu | Babak | Yang membawa isi |
+|---|---|---|
+| 0 | Awal | Nama berdiri sebagai huruf raksasa di antara gedung, lalu runtuh ke kabut |
+| 1 | Tentang | Karakter berbalik, kamera mendekat |
+| 2 | Keahlian | Enam pelat zirah lepas satu per satu, tiap pelat membawa satu keahlian |
+| 3 | Karya | Kamera terbang di jalan raya, drone mengangkat layar proyek dari kabut; senja jadi malam |
+| 4 | Perjalanan | Di atas atap-atap gedung malam |
+| 5 | Kontak | Kembali ke atap, garis cahaya zirah menyala |
+
+**Susunan kode:**
+- `src/script.ts`: jadwal cerita (satu angka waktu, satu satuan per babak). Tanpa Three.js supaya berkas awal tetap kecil.
+- `src/story.ts`: scroll menjadi waktu cerita, teks yang tampil, garis ke pelat, tautan bab, fokus keyboard.
+- `src/director.ts`: kunci kamera (`WIDE`, `TALL`), malam, putaran badan, pelat, layar.
+- `src/stage.ts`: renderer, urutan gambar, tingkat kualitas otomatis. `window.lab.freeze(t)` dan `lab.measure(t, tier)` hanya ada di mode dev.
+- `src/world/`: langit, kota, atap, karakter, huruf nama, layar, debu, cermin, pascaproses.
+
+**Keputusan:**
+- Scroll asli browser, tanpa scroll-jacking. Tautan bab melompat, bukan meluncur, supaya tidak menyapu semua babak.
+- `prefers-reduced-motion`: gambar dan teks berpindah antar-momen diam (`RESTS`).
+- Tanpa WebGL 2, atau konteks hilang di tengah jalan: kelas `cinema` dilepas dan halaman menjadi halaman biasa di atas `poster.webp`.
+- Matahari di `shared.ts` (`SUN`) harus sama dengan `tools/bake_roof.py`. Kalau diubah, bake ulang.
+- Layar klinik memakai peta modul, bukan tangkapan layar klien.
+- Angka FPS dari panel browser yang tersembunyi tidak sahih (rAF ditahan, bahkan saat adegan beku). Pakai `lab.measure`.
+
+**Ukuran:** sekitar 1,17 MB dengan gzip dari batas 1,5 MB: `pilot.glb` 645 KB, JS 180 KB, lightmap 102 KB, `roof.glb` 93 KB, gambar proyek 77 KB, poster 39 KB. Angka ini menganggap server mengompres `.glb`; tanpa itu sekitar 1,65 MB, **melewati batas**. Cek di Tahap 7.
+
+**Beban:** laptop 36 sampai 45 draw call dan sampai sekitar 207 ribu segitiga saat bayangan dan cermin digambar bersamaan (di atas batas 150 ribu). HP sekitar 33 draw call dan 105 ribu segitiga di babak terakhir. Waktu per frame di RTX 3050: 2,5 sampai 7,3 ms pada 2070x1293.
 
 ## Standar kualitas (2026-12-28)
 
@@ -86,7 +119,7 @@ Padanan elemennya:
 - Uji: 390x844, 768x1024, 1440x900, 1920x1080 di browser aplikasi; Edge headless tanpa WebGL (poster dan tautan tampil); build lolos; `php artisan test` 8 lulus. FPS dan HP sungguhan belum diuji.
 - Robot berhelm (`mecha.glb`, `tools/build_mecha.py`) sudah dihapus; masih ada di riwayat git (commit 0156bdc).
 
-## Tahap 1: Bentuk (blockout) mecha berhelm (mecha-nya diganti, atap dan kotanya tetap)
+## Tahap 1: Bentuk (blockout) mecha berhelm (sudah diganti seluruhnya; `src/scene/` dihapus)
 
 **Kriteria selesai:** komposisi sudah enak dilihat dengan material abu-abu polos. Lolos menurut penilaian screenshot, menunggu penilaian Candra.
 

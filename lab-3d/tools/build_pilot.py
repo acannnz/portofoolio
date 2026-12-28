@@ -2,7 +2,7 @@
 
 Preview: blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --preview DIR [--draft] [--head | --body] [view names]
 Open in Blender: same command with -- --save lab-3d/preview/pilot.blend
-For the page: same command with -- --export lab-3d/public/pilot.glb
+For the page: tools/finish_pilot.py turns the saved preview/pilot.blend into public/pilot.glb
 Units are metres, Z is up, the pilot faces -Y.
 """
 import math
@@ -16,7 +16,6 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glb import read_mesh, write_glb  # noqa: E402
 from sdf import (  # noqa: E402
     Sampler, Space, above, box, carve, cone, ellipsoid, front, intersect, mirrored, path, side, stack, stamp, superellipsoid, tint,
     unfold, union,
@@ -26,7 +25,6 @@ ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 DRAFT = '--draft' in ARGS
 PREVIEW = ARGS[ARGS.index('--preview') + 1] if '--preview' in ARGS else None
 SAVE = ARGS[ARGS.index('--save') + 1] if '--save' in ARGS else None
-EXPORT = ARGS[ARGS.index('--export') + 1] if '--export' in ARGS else None
 
 EYE_LINE = 1.640  # height of the pupils
 HEAD_Y = -0.008
@@ -623,29 +621,6 @@ GREYS = {
 }
 
 
-NECK = (0, 1.545, -0.010)  # turning point of the head, in glTF axes
-
-
-def export_glb(parts, target):
-    """Nodes: body, head and the plates that come off (plate_chest / plate_shoulder / plate_forearm, each _L and _R)."""
-    nodes = {'body': ((0, 0, 0), {}), 'head': (NECK, {})}
-    for slot, objects in parts.items():
-        for obj in objects:
-            corners = read_mesh(obj)
-            if not obj.name.startswith('plate_'):
-                nodes['body' if slot in ('suit', 'armour') else 'head'][1].setdefault(slot, []).append(corners)
-                continue
-            # A plate built as one symmetric mesh is split down the middle; each half turns around its own centre
-            middle = corners[0].mean(axis=1)[:, 0]
-            for side, chosen in (('L', middle > 0), ('R', middle <= 0)):
-                if chosen.any():
-                    half = tuple(None if c is None else c[chosen] for c in corners)
-                    centre = (half[0].reshape(-1, 3).min(0) + half[0].reshape(-1, 3).max(0)) / 2
-                    nodes[f'{obj.name.removesuffix("_L").removesuffix("_R")}_{side}'] = (centre, {slot: [half]})
-    write_glb(target, nodes, {slot: GREYS[slot][:2] for slot in parts})
-    print(f'[pilot] exported {len(nodes)} nodes, {os.path.getsize(target) / 1024:.0f} KB')
-
-
 def render_previews(folder):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
@@ -748,8 +723,6 @@ def main():
                 collection.objects.link(obj)
         bpy.data.libraries.write(os.path.abspath(SAVE), {collection}, fake_user=True)
         print(f'[pilot] saved {SAVE}')
-    if EXPORT:
-        export_glb(parts, os.path.abspath(EXPORT))
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         render_previews(PREVIEW)

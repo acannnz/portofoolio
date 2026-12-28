@@ -4,29 +4,143 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>I Putu Gede Candra Pratama — Fullstack Developer</title>
-    <meta name="description" content="Adegan 3D interaktif dari Candra Pratama, Fullstack Developer di Jembrana, Bali.">
-    <meta name="theme-color" content="#080b14">
+    <meta name="description" content="Portofolio interaktif Candra Pratama, Fullstack Developer di Jembrana, Bali.">
+    <meta name="theme-color" content="#0a0d14">
     <!-- Work in progress: remove when the scene launches (Tahap 7) -->
     <meta name="robots" content="noindex">
-    <link rel="preload" as="image" href="/poster.svg">
+    <!-- Same family as the main site -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+    <a class="skip" href="#karya">Langsung ke karya</a>
     <div class="stage" aria-hidden="true">
-        <img class="poster" src="/poster.svg" alt="">
+        <img class="poster" src="/poster.webp" alt="">
         <canvas id="scene"></canvas>
+        <div class="scrim"><i></i></div>
+        <svg class="wires"></svg>
+        <div class="loader"><span></span></div>
     </div>
 
-    <main>
-        <p class="role">Fullstack Developer, Jembrana, Bali</p>
-        <h1>Candra Pratama</h1>
-        <p class="intro">Saya merancang dan membangun aplikasi web yang cepat dan mudah dipakai.</p>
-        <nav aria-label="Tautan portofolio">
-            <a class="primary" href="/">Lihat portofolio</a>
-            <a href="/projects/sistem-klinik">Studi kasus klinik</a>
-            <a href="https://github.com/acannnz">GitHub</a>
-            <a href="mailto:putu.candra689@gmail.com">Email</a>
+    <header>
+        <a class="brand" href="#awal">Candra Pratama</a>
+        <nav aria-label="Utama">
+            <a href="#karya">Karya</a>
+            <a href="#kontak">Kontak</a>
         </nav>
+    </header>
+
+    <nav class="rail" aria-label="Bab">
+        <a href="#awal"><span>Awal</span></a>
+        <a href="#tentang"><span>Tentang</span></a>
+        <a href="#keahlian"><span>Keahlian</span></a>
+        <a href="#karya"><span>Karya</span></a>
+        <a href="#perjalanan"><span>Perjalanan</span></a>
+        <a href="#kontak"><span>Kontak</span></a>
+    </nav>
+
+    <!-- Texts mirror config/portfolio.php; change them there first -->
+    <main>
+        <section id="awal">
+            <div class="view">
+                <h1 tabindex="-1">Candra Pratama</h1>
+                <div class="opening">
+                    <p class="lead">Fullstack Developer dari Jembrana, Bali. Saya membangun aplikasi web yang cepat dan enak dipakai.</p>
+                    <p class="cue" aria-hidden="true"><i></i>Gulir</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tentang">
+            <div class="view">
+                <div class="copy">
+                    <h2 tabindex="-1">Kode saya bekerja di tempat orang mengantre.</h2>
+                    <p>Setiap hari, sistem yang ikut saya bangun dipakai klinik dan praktik dokter: dari pasien mendaftar sampai membayar di kasir.</p>
+                    <dl>
+                        <div><dt>Basis</dt><dd>Jembrana, Bali</dd></div>
+                        <div><dt>Andalan</dt><dd>Laravel, React, Node</dd></div>
+                        <div><dt>Status</dt><dd>Terbuka untuk proyek</dd></div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        <section id="keahlian">
+            <div class="view">
+                <h2 tabindex="-1">Enam pelat, enam keahlian</h2>
+                <ol>
+                    <li><h3>Backend</h3><p>Laravel, PHP, Golang</p></li>
+                    <li><h3>Frontend</h3><p>React, Next.js, Framer Motion</p></li>
+                    <li><h3>Database</h3><p>PostgreSQL, MySQL, SQL Server</p></li>
+                    <li><h3>Desain</h3><p>Tailwind CSS, UI/UX</p></li>
+                    <li><h3>Arsitektur</h3><p>REST API, WebSocket</p></li>
+                    <li><h3>DevOps</h3><p>Git, Docker, CI/CD</p></li>
+                </ol>
+            </div>
+        </section>
+
+        <section id="karya">
+            <div class="view">
+                <h2 class="quiet" tabindex="-1">Karya</h2>
+                <article>
+                    <h3>Tokosendiri</h3>
+                    <p>SaaS toko online: satu aplikasi, banyak toko. Katalog, pesanan, langganan, dan pembayaran Midtrans.</p>
+                    <p class="tech">Laravel 13, PostgreSQL, React, TypeScript</p>
+                    <p class="links"><a href="https://tokosendiri.my.id/">Buka situs</a><a href="https://github.com/acannnz/Saas-landingpage">Kode</a></p>
+                </article>
+                <article>
+                    <h3>Sistem Klinik</h3>
+                    <p>Registrasi, rekam medis, e-resep real-time, kasir, dan logistik untuk klinik multi-unit dan praktik dokter.</p>
+                    <p class="tech">CodeIgniter HMVC, SQL Server, WebSocket</p>
+                    <p class="links"><a href="/projects/sistem-klinik">Baca studi kasus</a></p>
+                </article>
+                <article>
+                    <h3>Angry Birds 3D</h3>
+                    <p>Game ketapel di browser dengan simulasi fisika: balok es, kayu, dan batu benar-benar runtuh.</p>
+                    <p class="tech">Three.js, React Three Fiber, Rapier</p>
+                    <p class="links"><a href="https://burungngamuk.arcand.my.id/">Mainkan</a><a href="https://github.com/acannnz/angry_bird">Kode</a></p>
+                </article>
+                <article>
+                    <h3>jasawebsitesendiri</h3>
+                    <p>Situs layanan pembuatan website untuk villa, kafe, klinik, dan UMKM di Bali.</p>
+                    <p class="tech">Astro 5, Tailwind CSS, GSAP, WebGL</p>
+                    <p class="links"><a href="https://jasawebsitesendiri.canra.store/">Buka situs</a></p>
+                </article>
+            </div>
+        </section>
+
+        <section id="perjalanan">
+            <div class="view">
+                <h2 tabindex="-1">Perjalanan</h2>
+                <ol>
+                    <li>
+                        <p class="when">2025 sampai sekarang</p>
+                        <h3>Full Stack Developer, PT Sanata System</h3>
+                        <p>Mengembangkan aplikasi kesehatan yang dipakai ratusan klinik dan tenaga medis: pendaftaran, rawat jalan, farmasi, kasir, dan laporan.</p>
+                    </li>
+                    <li>
+                        <p class="when">2024</p>
+                        <h3>Magang Full Stack, Dinas Kominfo Jembrana</h3>
+                        <p>Membangun aplikasi pencatatan kegiatan pegawai pemerintah dengan Laravel, dari rancangan sampai pemasangan.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <section id="kontak">
+            <div class="view">
+                <div class="copy">
+                    <h2 tabindex="-1">Kota ini masih punya tempat untuk idemu.</h2>
+                    <p class="links">
+                        <a class="primary" href="mailto:putu.candra689@gmail.com">Kirim email</a>
+                        <a href="https://github.com/acannnz">GitHub</a>
+                        <a href="/">Portofolio utama</a>
+                    </p>
+                </div>
+            </div>
+        </section>
     </main>
 
     <script type="module" src="/src/main.ts"></script>
