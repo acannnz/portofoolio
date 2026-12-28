@@ -64,8 +64,13 @@ Padanan elemennya:
 - Lihat gambarnya: `blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --preview lab-3d/preview` (tambah `--draft` untuk cepat, `--head face face_turn` untuk kepala saja). Render memakai CUDA; OptiX gagal di laptop ini.
 - Buka di Blender: `-- --save lab-3d/preview/pilot.blend`, lalu File > Append > Collection > Pilot.
 - `lab-3d/preview/` tidak di-commit: berisi render, file Blender, serta foto dan ukuran wajah acuan.
-- Status: badan, zirah, dan rambut sudah berbentuk. **Belum:** wajah disamakan dengan Candra, ekspor GLB, pemasangan ke halaman.
-- Masalah yang tersisa: garis alur di pelat dada bergerigi, kerah belakang terlalu tinggi dari samping, rambut masih seperti sisik di samping, total 139.862 segitiga (batas seluruh adegan 150 ribu, jadi perlu dikurangi jadi sekitar 60 ribu).
+- `--head` membangun kepala saja, `--body` badan saja. Sudut tambahan: `back`, `fist`, `fist_inside`, `boots`, `face_side`, dan `match` (0,25 mm per piksel di wajah, untuk ditumpuk dengan foto acuan).
+- Status (2026-12-28): bentuk lengkap, **menunggu persetujuan Candra**. **Belum:** ekspor GLB dan pemasangan ke halaman; keduanya setelah bentuk disetujui.
+- Wajah disamakan dengan foto depan (posisi mata, alis, hidung, mulut, rahang, telinga, garis rambut). Kedalaman wajah dan bentuk samping masih perkiraan karena tidak ada foto samping.
+- Rambut berupa satu massa yang disisir helai demi helai, sisi menipis. Gradasi abu-abunya disimpan di atribut verteks `shade`.
+- Pelat dada, bahu, lengan, paha, dan betis dipisah dengan celah sungguhan. Garis alur tipis dan undakan tidak dipakai lagi karena rusak saat segitiganya dikurangi.
+- Jumlah segitiga: 61.300 (sebelumnya 139.862, target sekitar 60 ribu). Caranya: bagian yang tertutup dibuang (sisi dalam pelat tetap, baju di bawah pelat tetap, kulit di bawah rambut) dan arah normal diambil dari bentuk aslinya. Baju di bawah pelat yang bisa lepas (`plate_*`) tetap utuh.
+- Untuk ekspor GLB nanti: normal khusus dan atribut `shade` harus ikut diekspor.
 
 ## Tahap 1: Bentuk (blockout) mecha berhelm (mecha-nya diganti, atap dan kotanya tetap)
 
