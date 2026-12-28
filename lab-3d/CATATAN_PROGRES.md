@@ -1,11 +1,24 @@
-# Catatan Progres: Pelataran Senja (`/lab/`)
+# Catatan Progres: Adegan 3D portofolio (`/lab/`)
 
 Rencana lengkap ada di [RENCANA_3D.md](RENCANA_3D.md).
+
+## Perubahan konsep (2026-12-28, keputusan Candra)
+
+Konsep portofolio **tetap robot mecha** seperti halaman utama sekarang. Yang berubah hanya aset dan metodenya: dari urutan gambar (`public/frames` 16 MB + `public/pilot` 13 MB) ke adegan 3D realtime. Konsep "Pelataran Senja" di RENCANA_3D.md tidak dipakai. Target ukuran, FPS, tahapan, dan aturan teknis di rencana itu tetap berlaku.
+
+Padanan yang diusulkan (belum disetujui):
+
+| Pelataran Senja | Versi mecha |
+|---|---|
+| Pelataran batu | Atap gedung |
+| Pilar, kolam, matahari senja | Kota neon malam, lantai basah |
+| Lentera dan dudukannya | Inti energi dan soket di dada mecha |
+| Lampu menyala, tautan muncul | Mecha aktif, pelat zirah lepas, proyek muncul |
 
 ## Checklist
 
 - [x] Tahap 0: Fondasi (2026-12-28)
-- [x] Tahap 1: Bentuk (blockout) (2026-12-28)
+- [ ] Tahap 1: Bentuk (blockout). Versi pelataran selesai 2026-12-28, perlu diulang untuk mecha
 - [ ] Tahap 2: Material dan suasana
 - [ ] Tahap 3: Bake cahaya (mulai dari uji satu lantai + satu kotak)
 - [ ] Tahap 4: Air
@@ -42,7 +55,9 @@ Rencana lengkap ada di [RENCANA_3D.md](RENCANA_3D.md).
 
 **Uji:** 390x844 dan 1440x900 di browser aplikasi (kubus tampil, konsol bersih, tidak ada scroll horizontal), Edge headless dengan `--disable-3d-apis` (poster dan 4 tautan tampil), `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
 
-## Tahap 1: Bentuk (blockout)
+## Tahap 1: Bentuk (blockout), versi pelataran
+
+**Status:** digantikan konsep mecha. Yang bisa dipakai ulang: `chamferedBox`, random ber-seed, penggabungan mesh, dan `camera.ts`.
 
 **Kriteria selesai:** komposisi sudah enak dilihat dengan material abu-abu polos. Lolos menurut penilaian screenshot, menunggu penilaian Candra.
 
