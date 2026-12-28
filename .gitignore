@@ -12,6 +12,8 @@
 # Build Outputs
 /public/build
 /public/lab
+/lab-3d/preview
+__pycache__/
 /public/hot
 /public/storage
 /public/fonts-manifest.dev.json

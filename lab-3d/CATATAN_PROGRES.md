@@ -6,7 +6,9 @@ Rencana lengkap ada di [RENCANA_3D.md](RENCANA_3D.md).
 
 Konsep portofolio **tetap robot mecha** seperti halaman utama sekarang. Yang berubah hanya aset dan metodenya: dari urutan gambar (`public/frames` 16 MB + `public/pilot` 13 MB) ke adegan 3D realtime. Konsep "Pelataran Senja" di RENCANA_3D.md tidak dipakai. Target ukuran, FPS, tahapan, dan aturan teknis di rencana itu tetap berlaku.
 
-Mecha dibuat sebagai robot penuh dengan **helm tertutup**, tanpa wajah manusia (disetujui Candra 2026-12-28). Padanan elemennya:
+**Bentuk mecha (direvisi Candra 2026-12-28):** manusia berbaju zirah pas badan seperti karakter lama di situs, **wajah terlihat memakai wajah Candra**, dibentuk di Blender. Robot berhelm tertutup tidak dipakai lagi. Render depan, samping, dan wajah harus disetujui Candra dulu sebelum modelnya dipasang ke halaman.
+
+Padanan elemennya:
 
 | Pelataran Senja | Versi mecha |
 |---|---|
@@ -18,7 +20,7 @@ Mecha dibuat sebagai robot penuh dengan **helm tertutup**, tanpa wajah manusia (
 ## Checklist
 
 - [x] Tahap 0: Fondasi (2026-12-28)
-- [x] Tahap 1: Bentuk (blockout) mecha di atap kota (2026-12-28), menunggu penilaian Candra
+- [ ] Tahap 1: Bentuk (blockout). Atap, kota, dan kamera selesai; mecha sedang diganti jadi manusia berbaju zirah (lihat "Karakter baru")
 - [ ] Tahap 2: Material dan suasana
 - [ ] Tahap 3: Bake cahaya (mulai dari uji satu lantai + satu kotak)
 - [ ] Tahap 4: Air
@@ -56,7 +58,16 @@ Mecha dibuat sebagai robot penuh dengan **helm tertutup**, tanpa wajah manusia (
 
 **Uji:** 390x844 dan 1440x900 di browser aplikasi (kubus tampil, konsol bersih, tidak ada scroll horizontal), Edge headless dengan `--disable-3d-apis` (poster dan 4 tautan tampil), `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
 
-## Tahap 1: Bentuk (blockout) mecha
+## Karakter baru (sedang dikerjakan)
+
+- `lab-3d/tools/build_pilot.py` membentuk karakternya, `lab-3d/tools/sdf.py` berisi alat bentuknya (signed distance field dari numpy, dijadikan mesh lewat OpenVDB bawaan Blender).
+- Lihat gambarnya: `blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --preview lab-3d/preview` (tambah `--draft` untuk cepat, `--head face face_turn` untuk kepala saja). Render memakai CUDA; OptiX gagal di laptop ini.
+- Buka di Blender: `-- --save lab-3d/preview/pilot.blend`, lalu File > Append > Collection > Pilot.
+- `lab-3d/preview/` tidak di-commit: berisi render, file Blender, serta foto dan ukuran wajah acuan.
+- Status: badan, zirah, dan rambut sudah berbentuk. **Belum:** wajah disamakan dengan Candra, ekspor GLB, pemasangan ke halaman.
+- Masalah yang tersisa: garis alur di pelat dada bergerigi, kerah belakang terlalu tinggi dari samping, rambut masih seperti sisik di samping, total 139.862 segitiga (batas seluruh adegan 150 ribu, jadi perlu dikurangi jadi sekitar 60 ribu).
+
+## Tahap 1: Bentuk (blockout) mecha berhelm (mecha-nya diganti, atap dan kotanya tetap)
 
 **Kriteria selesai:** komposisi sudah enak dilihat dengan material abu-abu polos. Lolos menurut penilaian screenshot, menunggu penilaian Candra.
 
