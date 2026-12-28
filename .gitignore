@@ -11,6 +11,7 @@
 
 # Build Outputs
 /public/build
+/public/lab
 /public/hot
 /public/storage
 /public/fonts-manifest.dev.json
