@@ -84,7 +84,7 @@ class Space:
             order[used] = np.arange(len(used))
             points, tris, quads = points[used], order[tris], order[quads]
         mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata(points.tolist(), [], quads[:, ::-1].tolist() + tris[:, ::-1].tolist())
+        mesh.from_pydata(points.tolist(), [], quads.tolist() + tris.tolist())
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         if smooth_steps:

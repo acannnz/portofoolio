@@ -1,11 +1,14 @@
 import { BufferGeometry, CylinderGeometry, Euler } from 'three';
 import { block, createRandom, merge, split, type Random } from './shapes';
 
-// The mecha stands at the origin on y = 0, facing +z. The city lies beyond the parapet, towards -z.
+// The pilot stands at the origin on the landing pad, facing +z. The city lies beyond the parapet, towards -z.
 const SEED = 20261228;
 const ROOF = { left: -9, right: 9, front: 8, back: -3.6 };
 const PARAPET = { height: 0.5, thickness: 0.4 };
 const JOINT = 0.018;
+
+/** Height of the landing pad the pilot stands on. */
+export const PAD_TOP = 0.04;
 
 function cylinder(radius: number, height: number, sides: number, x: number, top: number, z: number): BufferGeometry {
     const geometry = new CylinderGeometry(radius, radius, height, sides);
@@ -107,9 +110,9 @@ function buildEquipment(): BufferGeometry[] {
     ];
 }
 
-/** Low landing pad that anchors the mecha to the roof. */
+/** Low landing pad that anchors the pilot to the roof. */
 function buildPad(): BufferGeometry[] {
-    return [cylinder(1.15, 0.05, 32, 0, 0.02, 0), cylinder(0.92, 0.05, 32, 0, 0.04, 0)];
+    return [cylinder(1.15, 0.05, 32, 0, 0.02, 0), cylinder(0.92, 0.05, 32, 0, PAD_TOP, 0)];
 }
 
 export function buildRooftop(): BufferGeometry {
