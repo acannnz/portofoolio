@@ -21,7 +21,7 @@ Padanan elemennya:
 
 - [x] Tahap 0: Fondasi (2026-12-28)
 - [ ] Tahap 1: Bentuk (blockout). Atap, kota, kamera, dan manusia berbaju zirah sudah terpasang; menunggu penilaian Candra di halaman
-- [ ] Tahap 2: Material dan suasana
+- [ ] Tahap 2: Material dan suasana (arah gambar menunggu pilihan Candra, lihat "Standar kualitas")
 - [ ] Tahap 3: Bake cahaya (mulai dari uji satu lantai + satu kotak)
 - [ ] Tahap 4: Air
 - [ ] Tahap 5: Interaksi
@@ -57,6 +57,14 @@ Padanan elemennya:
 | **Total** | **sekitar 134 KB** dari batas 1,5 MB |
 
 **Uji:** 390x844 dan 1440x900 di browser aplikasi (kubus tampil, konsol bersih, tidak ada scroll horizontal), Edge headless dengan `--disable-3d-apis` (poster dan 4 tautan tampil), `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
+
+## Standar kualitas (2026-12-28)
+
+- Candra kecewa: hasil 3D jauh di bawah contoh (genesis.ceo). Patokannya: cahaya path tracing yang di-bake, permukaan bertekstur, kabut dengan matahari rendah. Yang ditiru kualitasnya saja, bukan aset, teks, atau tata letaknya.
+- Penyebabnya: gedung dan atap masih kotak polos tanpa bake, dan karakter digarap jauh lebih lama daripada lingkungannya.
+- Contoh malam neon realtime tanpa bake dibuat lalu dihentikan, tidak di-commit.
+- `tools/target.py` merender gambar target di Cycles: atap beton basah saat senja, kota berkabut, zirah hitam (warna pilihan Candra). Versi `back` (membelakangi kamera) dan `front`. Dipakai sebagai patokan; belum ada di halaman.
+- Pindah ke browser: bake cahaya beton ke lightmap, tekstur beton, langit dan kabut dengan rumus yang sama, genangan memakai pantulan environment. Halaman dibandingkan dengan gambar target sebelum ditunjukkan.
 
 ## Karakter baru (bentuk disetujui Candra 2026-12-28)
 
