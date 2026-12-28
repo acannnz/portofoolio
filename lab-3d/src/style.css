@@ -31,7 +31,20 @@ body {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgb(26 16 28 / 0.85), rgb(26 16 28 / 0) 60%);
+    background: linear-gradient(to top, rgb(26 16 28 / 0.85), rgb(26 16 28 / 0) 55%);
+}
+
+/* Wide screens: darken only the corner behind the text and leave the scene clear */
+@media (min-aspect-ratio: 1/1) {
+    .stage::after {
+        background: radial-gradient(
+            ellipse 62% 80% at 0% 100%,
+            rgb(26 16 28 / 0.88),
+            rgb(26 16 28 / 0.75) 35%,
+            rgb(26 16 28 / 0.35) 65%,
+            rgb(26 16 28 / 0)
+        );
+    }
 }
 
 .poster,

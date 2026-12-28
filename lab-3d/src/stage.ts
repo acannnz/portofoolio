@@ -1,62 +1,45 @@
-import {
-    BoxGeometry,
-    Color,
-    DirectionalLight,
-    HemisphereLight,
-    Mesh,
-    MeshStandardMaterial,
-    PerspectiveCamera,
-    Scene,
-    WebGLRenderer,
-} from 'three';
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Scene, WebGLRenderer } from 'three';
+import { createCamera, frameCamera } from './scene/camera';
+import { buildSceneGeometry } from './scene/geometry';
 
 const MAX_PIXEL_RATIO_TOUCH = 1.5;
 const MAX_PIXEL_RATIO_DESKTOP = 2;
 
-/** Renderer, camera and loop. Tahap 0 only shows a test cube; Tahap 1 replaces it. */
+/** Renderer and scene. Tahap 1: plain grey blockout, real materials and sun come in Tahap 2. */
 export function createStage(canvas: HTMLCanvasElement): void {
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     const isTouch = matchMedia('(pointer: coarse)').matches;
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const scene = new Scene();
-    scene.background = new Color('#6b4550');
+    scene.background = new Color('#a3a3a3');
 
-    const camera = new PerspectiveCamera(40, 1, 0.1, 50);
-    camera.position.set(0, 1.2, 7);
-    camera.lookAt(0, -0.6, 0);
+    const key = new DirectionalLight('#ffffff', 2.4);
+    key.position.set(-6, 5, 4);
+    scene.add(key, new HemisphereLight('#ffffff', '#6a6a6a', 1.3));
 
-    const sun = new DirectionalLight('#ffc98a', 4);
-    sun.position.set(-3, 2.5, 3);
-    scene.add(sun, new HemisphereLight('#c9a3b4', '#2a1d2b', 1.5));
-
-    const cube = new Mesh(
-        new BoxGeometry(1.5, 1.5, 1.5),
-        new MeshStandardMaterial({ color: '#b8a898', roughness: 0.8 }),
+    const geometry = buildSceneGeometry();
+    scene.add(
+        new Mesh(geometry.stone, new MeshStandardMaterial({ color: '#8c8c8c', roughness: 0.9 })),
+        new Mesh(geometry.water, new MeshStandardMaterial({ color: '#5c5c5c', roughness: 0.6 })),
     );
-    cube.rotation.set(0.25, 0.6, 0);
-    scene.add(cube);
 
-    const render = () => renderer.render(scene, camera);
+    const camera = createCamera();
 
+    // Nothing moves yet, so draw only when the size changes
     const resize = () => {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (width === 0 || height === 0) return;
         const limit = isTouch ? MAX_PIXEL_RATIO_TOUCH : MAX_PIXEL_RATIO_DESKTOP;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, limit));
         renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        render();
+        frameCamera(camera, width, height);
+        renderer.render(scene, camera);
+        if (import.meta.env.DEV) {
+            const { calls, triangles } = renderer.info.render;
+            console.info(`[lab] ${calls} draw calls, ${triangles} triangles`);
+        }
     };
 
     resize();
     new ResizeObserver(resize).observe(canvas);
-
-    if (!reducedMotion) {
-        renderer.setAnimationLoop((time) => {
-            cube.rotation.y = 0.6 + time * 0.0003;
-            render();
-        });
-    }
 }
