@@ -2,8 +2,10 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, LinearMip
 import { shared, SKY } from './shared';
 
 const LINES = ['CANDRA', 'PRATAMA'];
-const FONT = '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+const FONT = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
 const SIZE = 420;
+/** Height of a letter's cell, distance between the lines, and the baseline inside the cell, in letter sizes. */
+const [CELL, STEP, BASELINE] = [1.0, 0.89, 0.90];
 
 /** The name as letters the size of buildings. Each letter is its own quad, so they can rise one by one. */
 export async function buildTitle(): Promise<{ mesh: Mesh; rise: { value: number }; leave: { value: number } }> {
@@ -13,10 +15,10 @@ export async function buildTitle(): Promise<{ mesh: Mesh; rise: { value: number 
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
     context.font = font;
-    const spacing = -SIZE * 0.05;
+    const spacing = SIZE * 0.012;
     const widths = LINES.map((line) => [...line].map((letter) => context.measureText(letter).width));
     const pad = 24;
-    const cellHeight = SIZE * 0.80;
+    const cellHeight = SIZE * CELL;
     canvas.width = Math.ceil(Math.max(...widths.map((row) => row.reduce((sum, width) => sum + width + pad * 2, 0))));
     canvas.height = Math.ceil(cellHeight * LINES.length);
     context.font = font;
@@ -35,10 +37,10 @@ export async function buildTitle(): Promise<{ mesh: Mesh; rise: { value: number 
         [...line].forEach((letter, column) => {
             const width = widths[row][column];
             const top = row * cellHeight;
-            context.fillText(letter, cell + pad, top + SIZE * 0.75);
+            context.fillText(letter, cell + pad, top + SIZE * BASELINE);
             const [x0, x1] = [(pen - pad) / SIZE, (pen + width + pad) / SIZE];
-            const y1 = (0.5 - row) * 0.80 + 0.40;
-            const y0 = y1 - 0.80;
+            const y1 = (0.5 - row) * STEP + CELL / 2;
+            const y0 = y1 - CELL;
             position.push(x0, y0, 0, x1, y0, 0, x1, y1, 0, x0, y1, 0);
             const [u0, u1] = [cell / canvas.width, (cell + width + pad * 2) / canvas.width];
             const [v0, v1] = [1 - (top + cellHeight) / canvas.height, 1 - top / canvas.height];

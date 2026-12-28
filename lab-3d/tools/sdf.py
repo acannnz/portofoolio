@@ -1,6 +1,6 @@
 """Small signed-distance-field toolkit: shapes are numpy fields, meshed with Blender's OpenVDB.
 
-Fields are negative inside. All but the hair is symmetric, so only x >= 0 is evaluated and then mirrored.
+Fields are negative inside. Everything is symmetric, so only x >= 0 is evaluated and then mirrored.
 Small parts get their own small, fine grid instead of one huge grid for the whole figure.
 """
 import os

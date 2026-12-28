@@ -25,7 +25,7 @@ html::-webkit-scrollbar {
 
 body {
     color: var(--ink);
-    font: 400 1.0625rem/1.55 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    font: 400 1.125rem/1.5 Barlow, 'Segoe UI', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -53,9 +53,11 @@ a {
 h1,
 h2,
 h3 {
-    font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.035em;
+    font-family: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
     text-wrap: balance;
 }
 
@@ -91,7 +93,7 @@ h3 {
 .poster {
     object-fit: cover;
     /* Keeps the pilot in view on phones */
-    object-position: 78% 50%;
+    object-position: 92% 50%;
 }
 
 #scene {
@@ -292,17 +294,19 @@ section {
 }
 
 h1 {
-    font-size: clamp(3rem, 12vw, 9rem);
+    /* One name per line, clear of the pilot on the poster */
+    max-width: 4.4em;
+    font-size: clamp(4rem, 17vw, 13rem);
 }
 
 h2 {
-    font-size: clamp(2.2rem, 5vw, 4.4rem);
+    font-size: clamp(3rem, min(6.4vw, 11.5svh), 6.6rem);
 }
 
 .lead {
     max-width: 36ch;
-    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
-    line-height: 1.45;
+    font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+    line-height: 1.4;
 }
 
 .copy {
@@ -341,7 +345,7 @@ article {
 }
 
 article h3 {
-    font-size: clamp(2.2rem, 3.7vw, 3.7rem);
+    font-size: clamp(3rem, 5.6vw, 5.6rem);
 }
 
 article > * + * {
@@ -394,9 +398,9 @@ html:not(.cinema) .scrim {
 }
 
 /* ---- Scroll film ---- */
-.cinema #awal { display: block; height: 210svh; }
+.cinema #awal { display: block; height: 620svh; }
 .cinema #tentang { height: 230svh; }
-.cinema #keahlian { height: 620svh; }
+.cinema #keahlian { height: 800svh; }
 .cinema #karya { height: 760svh; }
 .cinema #perjalanan { height: 300svh; }
 .cinema #kontak { height: 230svh; }
@@ -414,7 +418,8 @@ html:not(.cinema) .scrim {
     padding: 6rem var(--edge) clamp(1.75rem, 5svh, 3.5rem);
 }
 
-.cinema .on a {
+.cinema .on a,
+.cinema #keahlian.on li.on {
     pointer-events: auto;
 }
 
@@ -443,6 +448,11 @@ html:not(.cinema) .scrim {
 .cinema :is(.copy, article, #perjalanan ol) > :nth-child(3) { --i: 2; }
 .cinema :is(.copy, article, #perjalanan ol) > :nth-child(4) { --i: 3; }
 
+/* Stands on bright fog and concrete without a scrim */
+.cinema :is(.lead, .cue) {
+    text-shadow: 0 0 1.4rem rgb(6 8 13 / 0.75), 0 0 0.3rem rgb(6 8 13 / 0.45);
+}
+
 /* Drawn in the scene instead, as letters between the towers */
 .cinema h1,
 .cinema .quiet {
@@ -455,9 +465,8 @@ html:not(.cinema) .scrim {
 
 .cinema .opening {
     display: flex;
-    justify-content: space-between;
     align-items: flex-end;
-    gap: 2rem;
+    gap: clamp(1.5rem, 4vw, 4rem);
     height: 100%;
 }
 
@@ -509,7 +518,7 @@ html:not(.cinema) .scrim {
 }
 
 .cinema #kontak h2 {
-    font-size: clamp(2.4rem, 5.4vw, 5rem);
+    font-size: clamp(3.2rem, 7.6vw, 7.4rem);
 }
 
 /* Skills: a label for every plate, left and right of the pilot */
@@ -517,8 +526,8 @@ html:not(.cinema) .scrim {
     position: absolute;
     top: 6.2rem;
     left: var(--edge);
-    max-width: 11ch;
-    font-size: clamp(1.8rem, 2.9vw, 2.8rem);
+    max-width: 12ch;
+    font-size: clamp(2.4rem, 4.2vw, 4rem);
 }
 
 .cinema #keahlian ol {
@@ -541,7 +550,7 @@ html:not(.cinema) .scrim {
 }
 
 .cinema #keahlian h3 {
-    font-size: clamp(1.5rem, 2.3vw, 2.15rem);
+    font-size: clamp(2rem, 3.2vw, 3rem);
 }
 
 .cinema #keahlian li p {
@@ -578,7 +587,7 @@ html:not(.cinema) .scrim {
 
 /* One long word */
 .cinema article:nth-of-type(4) h3 {
-    font-size: clamp(1.7rem, 2.75vw, 2.75rem);
+    font-size: clamp(2.2rem, 4.15vw, 4.15rem);
 }
 
 .cinema #perjalanan .view {
@@ -594,9 +603,9 @@ html:not(.cinema) .scrim {
 
 #perjalanan h3 {
     margin: 0.4rem 0 0.7rem;
-    font-size: clamp(1.25rem, 1.7vw, 1.6rem);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+    line-height: 1;
+    letter-spacing: 0;
 }
 
 /* ---- Phones and tall windows: text below, picture above ---- */
@@ -611,6 +620,10 @@ html:not(.cinema) .scrim {
 
     .cinema .rail {
         display: none;
+    }
+
+    .cinema .opening {
+        justify-content: space-between;
     }
 
     .cinema #tentang .view,
@@ -628,7 +641,7 @@ html:not(.cinema) .scrim {
     }
 
     .cinema article:nth-of-type(4) h3 {
-        font-size: clamp(1.9rem, 8.8vw, 3.4rem);
+        font-size: clamp(2.4rem, 13vw, 5rem);
     }
 
     .cinema .copy > * + * {
@@ -637,12 +650,12 @@ html:not(.cinema) .scrim {
 
     h2,
     .cinema #kontak h2 {
-        font-size: clamp(2rem, 8.6vw, 3.4rem);
+        font-size: clamp(2.7rem, 12.5vw, 5rem);
     }
 
     .cinema #keahlian h2 {
         top: 5rem;
-        font-size: 1.5rem;
+        font-size: 2rem;
         max-width: none;
     }
 
@@ -657,7 +670,7 @@ html:not(.cinema) .scrim {
     }
 
     .cinema #keahlian h3 {
-        font-size: clamp(2.6rem, 12vw, 4.4rem);
+        font-size: clamp(3.4rem, 17vw, 6rem);
     }
 
     .cinema .wires {
@@ -687,7 +700,7 @@ html:not(.cinema) .scrim {
         animation: none !important;
     }
 
-    .cinema * {
+    .cinema :not(.skip) {
         transform: none !important;
         transition-property: opacity !important;
     }

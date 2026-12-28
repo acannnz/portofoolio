@@ -45,7 +45,7 @@ def read_mesh(obj):
 
 
 def write_glb(path, nodes, materials):
-    """nodes: {name: (pivot in glTF axes, {material name: [read_mesh() results]})}. materials: {name: (grey, roughness)}."""
+    """nodes: {name: (pivot in glTF axes, {material name: [read_mesh() results]})}. A fifth item adds (n, 3, 4) bone numbers and (n, 3, 4) weights. materials: {name: (grey, roughness)}."""
     names = list(materials)
     doc = {
         'asset': {'version': '2.0', 'generator': 'lab-3d/tools/glb.py'},
@@ -77,10 +77,12 @@ def write_glb(path, nodes, materials):
     for name, (pivot, groups) in nodes.items():
         pivot = np.asarray(pivot, np.float64)
         scale = max(float(np.abs(p - pivot).max()) for parts in groups.values() for p, *_ in parts)
+        # Digits finer than a tenth of a millimetre (a fifth on the body) only cost download size
+        step = 2 ** max(0, int(np.log2((0.0002 if name == 'body' else 0.0001) / (scale / 32767))))
         primitives = []
         for material, parts in groups.items():
             columns = [
-                quantised((np.concatenate([part[0] for part in parts]).reshape(-1, 3) - pivot) / scale, 'position'),
+                quantised(np.round((np.concatenate([part[0] for part in parts]).reshape(-1, 3) - pivot) / scale * 32767 / step) * step / 32767, 'position'),
                 quantised(np.concatenate([part[1] for part in parts]).reshape(-1, 3), 'normal'),
             ]
             keys = ['POSITION', 'NORMAL']
@@ -92,6 +94,10 @@ def write_glb(path, nodes, materials):
                 # glTF counts V from the top
                 columns.append((5123, np.round(np.clip(np.stack([flat[:, 0], 1 - flat[:, 1]], axis=1), 0, 1) * 65535).astype(np.uint16)))
                 keys.append('TEXCOORD_1')
+            if len(parts[0]) > 4:
+                columns.append((5121, np.concatenate([part[4][0] for part in parts]).reshape(-1, 4).astype(np.uint8)))
+                columns.append((5121, np.round(np.concatenate([part[4][1] for part in parts]).reshape(-1, 4) * 255).astype(np.uint8)))
+                keys += ['JOINTS_0', 'WEIGHTS_0']
             # Weld equal corners; vertices are numbered in order of first use, which compresses better
             rows = np.concatenate([fixed.astype(np.int32) for _, fixed in columns], axis=1)
             _, first, index = np.unique(rows, axis=0, return_index=True, return_inverse=True)
@@ -104,7 +110,7 @@ def write_glb(path, nodes, materials):
             for key, (component, fixed) in zip(keys, columns):
                 fixed = fixed[first[order]]
                 bounds = {'min': fixed[:, :3].min(0).tolist(), 'max': fixed[:, :3].max(0).tolist()} if key == 'POSITION' else {}
-                attributes[key] = accessor(fixed, component, 'VEC2' if key == 'TEXCOORD_1' else 'VEC3', 34962, fixed.itemsize * fixed.shape[1], normalized=True, **bounds)
+                attributes[key] = accessor(fixed, component, 'VEC2' if key == 'TEXCOORD_1' else 'VEC4' if key.endswith('S_0') else 'VEC3', 34962, fixed.itemsize * fixed.shape[1], normalized=key != 'JOINTS_0', **bounds)
             small = len(order) < 65535
             primitives.append({
                 'attributes': attributes, 'material': names.index(material),

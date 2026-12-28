@@ -6,7 +6,7 @@ Rencana lengkap ada di [RENCANA_3D.md](RENCANA_3D.md).
 
 Konsep portofolio **tetap robot mecha** seperti halaman utama sekarang. Yang berubah hanya aset dan metodenya: dari urutan gambar (`public/frames` 16 MB + `public/pilot` 13 MB) ke adegan 3D realtime. Konsep "Pelataran Senja" di RENCANA_3D.md tidak dipakai. Target ukuran, FPS, tahapan, dan aturan teknis di rencana itu tetap berlaku.
 
-**Bentuk mecha (direvisi Candra 2026-12-28):** manusia berbaju zirah pas badan seperti karakter lama di situs, **wajah terlihat memakai wajah Candra**, dibentuk di Blender. Robot berhelm tertutup tidak dipakai lagi. Render depan, samping, dan wajah harus disetujui Candra dulu sebelum modelnya dipasang ke halaman.
+**Bentuk mecha (keputusan terakhir Candra 2026-12-28):** manusia berbaju zirah hitam pas badan, **helm terpasang dari awal sampai akhir, wajah tidak pernah ditampilkan**. Ini menggantikan keputusan sebelumnya yang memakai wajah Candra. Lihat "Helm tetap dan pembukaan baru" di bawah.
 
 Padanan elemennya:
 
@@ -65,8 +65,8 @@ Padanan elemennya:
 
 | Waktu | Babak | Yang membawa isi |
 |---|---|---|
-| 0 | Awal | Nama berdiri sebagai huruf raksasa di antara gedung, lalu runtuh ke kabut |
-| 1 | Tentang | Karakter berbalik, kamera mendekat |
+| 0 | Awal | Karakter duduk di tepi atap, berdiri, lepas landas; nama raksasa di antara gedung runtuh ke kabut |
+| 1 | Tentang | Karakter mendarat sambil terseret, bangkit, kamera mendekat |
 | 2 | Keahlian | Enam pelat zirah lepas satu per satu, tiap pelat membawa satu keahlian |
 | 3 | Karya | Kamera terbang di jalan raya, drone mengangkat layar proyek dari kabut; senja jadi malam |
 | 4 | Perjalanan | Di atas atap-atap gedung malam |
@@ -91,6 +91,41 @@ Padanan elemennya:
 
 **Beban:** laptop 36 sampai 45 draw call dan sampai sekitar 207 ribu segitiga saat bayangan dan cermin digambar bersamaan (di atas batas 150 ribu). HP sekitar 33 draw call dan 105 ribu segitiga di babak terakhir. Waktu per frame di RTX 3050: 2,5 sampai 7,3 ms pada 2070x1293.
 
+## Helm tetap dan pembukaan baru (disetujui Candra 2026-12-28)
+
+**Permintaan Candra:** jangan pakai wajah, helm saja. Gerakan jangan kaku: duduk di pinggir atap, berdiri, terbang seperti Iron Man, terseret, mendarat, lalu zirahnya terbongkar.
+
+**Urutan waktu** (`src/script.ts`): duduk sampai 0,20 (`RISE`), lepas landas 0,535 (`LIFT`), menyentuh atap 0,90 (`TOUCH`), berhenti terseret 1,02 (`STOP`), pelat lepas mulai 2,06, pelat kembali 2,70, terbang lagi 2,95.
+
+**Berkas baru:**
+- `src/acting.ts`: semua pose dan jadwalnya, semburan jet, terang visor.
+- `src/opening.ts`: lintasan terbang pembuka. Arah dan kemiringan badan dihitung dari kecepatan dan percepatan lintasan, jadi benar juga saat digulir mundur.
+- `src/world/rig.ts`: rangka 15 tulang, IK kaki dan tangan.
+- `src/follow.ts`: pegas per bagian badan supaya lengan dan kepala menyusul gerakan badan.
+- `src/curve.ts`: spline kunci gerak, versi longgar (boleh melewati sasaran sedikit) dan ketat.
+- `src/world/debris.ts`: percikan dan debu, satu draw call. `src/world/trail.ts`: jejak cahaya jet.
+
+**Keputusan:**
+- Sendi tidak bergerak serempak: tiap sendi punya keterlambatan sendiri (`late`), lalu pegas. Itulah yang menghilangkan kesan robot.
+- Waktu cerita mengikuti scroll lewat pegas halus dengan batas kecepatan. Scroll halamannya sendiri tetap asli.
+- `pilot.glb` berisi node `body`, `helmet`, dan enam `plate_*`. Kode wajah, kulit, rambut, tekstur wajah, dan `tools/paint_face.py` sudah dihapus.
+- AO di-bake dua kali: `ao` saat pelat terpasang, `shade` saat pelat lepas. Tanpa yang kedua, badan di bawah pelat menjadi lubang hitam.
+- Layar proyek meredup saat kamera lewat dekat, supaya halaman putih tidak memenuhi pandangan.
+- Di mode dev: `lab.walk(dari, sampai, kecepatan, fungsi)` menjalankan cerita frame demi frame, dipakai untuk rekaman dan cek gerakan.
+
+**Pratinjau:** `lab-3d/preview/pembuka_baru.mp4` (tidak di-commit).
+
+**Ukuran:** sekitar 1,06 MB dengan gzip, ditambah font Google sekitar 0,1 MB, dari batas 1,5 MB: `pilot.glb` 542 KB, JS 201 KB, lightmap 105 KB, `roof.glb` 97 KB, gambar proyek 79 KB, poster 31 KB. Kalau server tidak mengompres `.glb`, totalnya sekitar 1,78 MB, **melewati batas**. Cek di Tahap 7.
+
+**Beban (1440x900, kualitas tertinggi, seluruh halaman digulir):** paling banyak 50 draw call dan 144.530 segitiga. Sebelumnya bayangan dan pantulan genangan bisa digambar di frame yang sama (sampai 202 ribu); sekarang bergantian. HP (390x844): 36 draw call, 94 ribu segitiga.
+
+**Uji (2026-12-28):**
+- Gulir penuh di Edge headless pada RTX 3050: sekitar 160 fps; satu frame lambat per putaran (57 sampai 155 ms).
+- 390x844, 768x1024, 1024x768, 1440x900, 1920x1080: tampilan benar, tanpa scroll horizontal, konsol bersih (selain `favicon.ico` 404 di server dev).
+- `prefers-reduced-motion` dan tanpa WebGL (Edge `--disable-3d-apis`): teks dan tautan tampil.
+- `npm run build` lolos, `php artisan test` 8 lulus.
+- **Belum diuji:** HP sungguhan, laptop tanpa kartu grafis, Safari dan Firefox.
+
 ## Standar kualitas (2026-12-28)
 
 - Candra kecewa: hasil 3D jauh di bawah contoh (genesis.ceo). Patokannya: cahaya path tracing yang di-bake, permukaan bertekstur, kabut dengan matahari rendah. Yang ditiru kualitasnya saja, bukan aset, teks, atau tata letaknya.
@@ -107,6 +142,7 @@ Padanan elemennya:
 - `lab-3d/preview/` tidak di-commit: berisi render, file Blender, serta foto dan ukuran wajah acuan.
 - `--head` membangun kepala saja, `--body` badan saja. Sudut tambahan: `back`, `fist`, `fist_inside`, `boots`, `face_side`, dan `match` (0,25 mm per piksel di wajah, untuk ditumpuk dengan foto acuan).
 - Status (2026-12-28): bentuk disetujui, diekspor ke `public/pilot.glb`, dan terpasang di halaman dengan material abu-abu.
+- **Catatan wajah, kulit, dan rambut di bawah ini sudah tidak berlaku** (helm selalu terpasang).
 - Wajah disamakan dengan foto depan (posisi mata, alis, hidung, mulut, rahang, telinga, garis rambut). Kedalaman wajah dan bentuk samping masih perkiraan karena tidak ada foto samping.
 - Rambut berupa satu massa yang disisir helai demi helai, sisi menipis. Gradasi abu-abunya disimpan di atribut verteks `shade`.
 - Pelat dada, bahu, lengan, paha, dan betis dipisah dengan celah sungguhan. Garis alur tipis dan undakan tidak dipakai lagi karena rusak saat segitiganya dikurangi.

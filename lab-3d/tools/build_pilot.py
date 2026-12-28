@@ -1,13 +1,12 @@
-"""Builds the armoured pilot: a stylised man in a form-fitting suit, face visible.
+"""Builds the armoured pilot: a man in a form-fitting suit, armour and a closed helmet.
 
-Preview: blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --preview DIR [--draft] [--head | --body] [view names]
+Preview: blender -b --factory-startup -P lab-3d/tools/build_pilot.py -- --preview DIR [--draft] [--body | --helmet] [view names]
 Open in Blender: same command with -- --save lab-3d/preview/pilot.blend
 For the page: tools/finish_pilot.py turns the saved preview/pilot.blend into public/pilot.glb
 Units are metres, Z is up, the pilot faces -Y.
 """
 import math
 import os
-import random
 import sys
 import time
 
@@ -17,8 +16,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sdf import (  # noqa: E402
-    Sampler, Space, above, box, carve, cone, ellipsoid, front, intersect, mirrored, path, side, stack, stamp, superellipsoid, tint,
-    unfold, union,
+    Space, above, box, carve, cone, ellipsoid, front, intersect, mirrored, path, side, stack, union,
 )
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -26,7 +24,7 @@ DRAFT = '--draft' in ARGS
 PREVIEW = ARGS[ARGS.index('--preview') + 1] if '--preview' in ARGS else None
 SAVE = ARGS[ARGS.index('--save') + 1] if '--save' in ARGS else None
 
-EYE_LINE = 1.640  # height of the pupils
+EYE_LINE = 1.640
 HEAD_Y = -0.008
 SUIT_DENSITY, ARMOUR_DENSITY = 0.85, 1.33  # triangles per square centimetre of visible surface
 
@@ -71,22 +69,26 @@ def arm_field(s):
     return arm
 
 
-# Knuckles of the closed fist, index to little finger: x, y, z, finger radius
+# Knuckles, index to little finger: x, y, z, finger radius
 KNUCKLES = [(0.3170, -0.0700, 0.8300, 0.0112), (0.3185, -0.0490, 0.8270, 0.0116), (0.3180, -0.0280, 0.8290, 0.0110), (0.3150, -0.0085, 0.8345, 0.0098)]
 
 
 def hand_field(s):
-    # Closed fist, back of the hand outwards: fingers fold inwards from the knuckles, thumb across them
-    hand = path(s, [(*WRIST, 0.0265), (0.304, -0.034, 0.892, 0.0255)], 0.01)
-    hand = union(hand, box(s, (0.3085, -0.0395, 0.862), (0.0165, 0.0405, 0.0370), 0.014, (0, 0.10, 0)), 0.014)
+    # Relaxed open hand, back of the hand outwards: the fingers hang and curl a little, more towards the little finger
+    hand = path(s, [(*WRIST, 0.0265), (0.304, -0.034, 0.892, 0.0245)], 0.01)
+    hand = union(hand, box(s, (0.3085, -0.0395, 0.862), (0.0150, 0.0405, 0.0370), 0.013, (0, 0.10, 0)), 0.014)
     fingers = None
-    for x, y, z, r in KNUCKLES:
-        finger = path(s, [(x - 0.004, y, z + 0.004, r), (x - 0.040, y, z - 0.004, r * 0.96), (x - 0.046, y, z + 0.021, r * 0.90), (x - 0.026, y, z + 0.027, r * 0.84)], 0.0025)
-        fingers = finger if fingers is None else union(fingers, finger, 0.0010)
-    hand = union(union(hand, fingers, 0.004), box(s, (0.290, -0.0385, 0.843), (0.022, 0.034, 0.013), 0.005), 0.003)
-    thumb = path(s, [(0.302, -0.066, 0.886, 0.0150), (0.284, -0.086, 0.862, 0.0128), (0.263, -0.076, 0.848, 0.0116), (0.259, -0.055, 0.843, 0.0104)], 0.004)
-    hand = union(hand, thumb, 0.0025)
-    return union(hand, ellipsoid(s, (0.287, -0.064, 0.856), (0.018, 0.013, 0.018)), 0.004)
+    for (x, y, z, r), length, curl in zip(KNUCKLES, (0.94, 1.04, 0.98, 0.80), (0.75, 0.95, 1.12, 1.30)):
+        joints, angle, at = [(x - 0.004, y, z + 0.006, r)], 0.10 * curl, (x - 0.004, y, z)
+        for step, bend, width in ((0.044, 0.42, 0.95), (0.027, 0.40, 0.86), (0.020, 0.0, 0.76)):
+            at = (at[0] - math.sin(angle) * step * length, y + (y + 0.0390) * 0.10, at[2] - math.cos(angle) * step * length)
+            joints.append((*at, r * width))
+            angle += bend * curl
+        finger = path(s, joints, 0.0020)
+        fingers = finger if fingers is None else union(fingers, finger, 0.0008)
+    hand = union(hand, fingers, 0.004)
+    thumb = path(s, [(0.301, -0.062, 0.888, 0.0150), (0.290, -0.088, 0.858, 0.0126), (0.279, -0.098, 0.832, 0.0112), (0.270, -0.099, 0.812, 0.0092)], 0.004)
+    return union(hand, thumb, 0.006)
 
 
 def boot_field(s):
@@ -315,10 +317,10 @@ def suit_and_armour():
         ):
             suit = carve(suit, intersect(np.abs(front(part, outline)) - 0.0026, np.maximum(-(suit + 0.004), ahead(part))), 0.003)
 
-        # Everything under a fixed plate can go; the plates that come off keep the suit below them
+        # Everything under a fixed plate can go; the plates that come off keep the suit below them, and so do joints, which open when they bend
         cover = np.full(part.shape, 1.0, np.float32)
         for name, base, (x, y, z), shape in plates:
-            if name.startswith('plate_') or base not in fields or z[0] > part.zs[-1] or z[1] < part.zs[0]:
+            if name.startswith('plate_') or name in ('elbow', 'knee') or base not in fields or z[0] > part.zs[-1] or z[1] < part.zs[0]:
                 continue
             ranges = np.maximum(np.maximum(x[0] - part.X, part.X - x[1]), np.maximum(y[0] - part.Y, part.Y - y[1]))
             cover = np.minimum(cover, np.maximum(shape(part, fields[base]), np.maximum(ranges, np.maximum(z[0] - part.Z, part.Z - z[1]))))
@@ -339,7 +341,7 @@ def suit_and_armour():
     throat = Space((0, 0.075), (-0.060, 0.105), (1.455, 1.536), fine)
     ribs = lambda part: intersect(neck_field(part, 0.0050 + 0.0016 * np.cos(part.Z * 2 * np.pi / 0.0115)), part.Z - 1.521 - 0.10 * np.clip(part.Y, -0.05, 0.08), 0.004)
     add('suit', 'throat', throat, throat.fill(ribs), 5.0, throat.fill(lambda part: np.maximum(torso_field(part), 1.455 - part.Z) + 0.001))
-    glove = Space((0.235, 0.345), (-0.108, 0.012), (0.80, 0.932), fine)
+    glove = Space((0.225, 0.345), (-0.116, 0.014), (0.725, 0.932), fine)
     add('suit', 'glove', glove, glove.fill(hand_field), 5.0)
     boot = Space((0.135, 0.265), (-0.200, 0.105), (0.0, 0.165), fine * 1.4)
     add('suit', 'boot_upper', boot, boot.fill(boot_field), 2.2, boot.fill(lambda part: plates[[p[0] for p in plates].index('boot')][3](part, boot_field(part))))
@@ -356,269 +358,64 @@ def suit_and_armour():
     return objects
 
 
-# ---------------------------------------------------------------- head (origin on the eye line)
-# Proportions are measured from a front photo of Candra; depths are estimates, there is no side photo.
-
-EYE = (0.0307, -0.0605, 0.0)
-EYE_RADIUS = 0.0136
-EYE_HALF = 0.0148
-IRIS = 0.0058
-SKULL = ((0, 0.020, 0.024), (0.0725, 0.094, 0.079))
-
-BROW = [
-    (0.0124, 0.0106), (0.0134, 0.0148), (0.0200, 0.0178), (0.0300, 0.0202), (0.0400, 0.0213), (0.0480, 0.0196), (0.0570, 0.0118),
-    (0.0480, 0.0147), (0.0400, 0.0150), (0.0300, 0.0128), (0.0200, 0.0101), (0.0140, 0.0090),
-]
-LIPS = [
-    (-0.0050, -0.0563), (0.0, -0.0580), (0.0050, -0.0563), (0.0090, -0.0566), (0.0150, -0.0585), (0.0215, -0.0612), (0.0272, -0.0634),
-    (0.0225, -0.0674), (0.0170, -0.0717), (0.0110, -0.0745), (0.0050, -0.0757), (-0.0050, -0.0757),
-]
+# ---------------------------------------------------------------- helmet (origin on the eye line)
+def helmet_shell(s):
+    """Outside of the helmet: a crown and a jaw that narrows to the chin."""
+    crown = ellipsoid(s, (0, 0.018, 0.022), (0.0985, 0.1230, 0.1120))
+    jaw = stack(s, [
+        (-0.128, 0.0420, 0.0930, 0.020), (-0.118, 0.0560, 0.1020, 0.045), (-0.100, 0.0690, 0.1080, 0.066), (-0.075, 0.0800, 0.1110, 0.082),
+        (-0.040, 0.0890, 0.1120, 0.098), (0.000, 0.0930, 0.1090, 0.112), (0.030, 0.0900, 0.0950, 0.112), (0.050, 0.0750, 0.0700, 0.095),
+    ], 2.35)
+    return union(crown, jaw, 0.022)
 
 
-def head_field(s):
-    head = union(ellipsoid(s, *SKULL), stack(s, [
-        (-0.1105, 0.0140, 0.0660, 0.002),
-        (-0.1050, 0.0260, 0.0755, 0.006),
-        (-0.0985, 0.0365, 0.0795, 0.012),
-        (-0.0880, 0.0475, 0.0812, 0.022),
-        (-0.0770, 0.0545, 0.0815, 0.032),
-        (-0.0660, 0.0605, 0.0815, 0.041),
-        (-0.0540, 0.0655, 0.0808, 0.048),
-        (-0.0370, 0.0698, 0.0795, 0.055),
-        (-0.0090, 0.0722, 0.0778, 0.062),
-        (0.0150, 0.0722, 0.0772, 0.066),
-        (0.0400, 0.0705, 0.0770, 0.070),
-        (0.0620, 0.0635, 0.0710, 0.070),
-        (0.0820, 0.0480, 0.0500, 0.060),
-    ], 2.3), 0.016)
-    # Chin, full cheeks, soft cheekbone
-    head = union(head, ellipsoid(s, (0, -0.0700, -0.0960), (0.0200, 0.0145, 0.0125)), 0.014)
-    head = union(head, ellipsoid(s, (0.0370, -0.0470, -0.0480), (0.0225, 0.0265, 0.0260)), 0.024)
-    head = union(head, ellipsoid(s, (0.0430, -0.0480, -0.0200), (0.0200, 0.0200, 0.0150), (0, -0.25, 0)), 0.020)
-    # Shallow eye sockets, low brow ridge
-    head = carve(head, ellipsoid(s, (0.0290, -0.0860, 0.0010), (0.0200, 0.0110, 0.0100), (0, 0, 0.30)), 0.014)
-    head = union(head, path(s, [(0.010, -0.0735, 0.0150, 0.0058), (0.034, -0.0692, 0.0190, 0.0062), (0.053, -0.0535, 0.0150, 0.0050)], 0.006), 0.012)
-    # Mouth area pushes forward a little, dip above the chin
-    head = union(head, ellipsoid(s, (0, -0.0675, -0.0650), (0.0310, 0.0150, 0.0190)), 0.028)
-    head = carve(head, ellipsoid(s, (0, -0.0945, -0.0825), (0.0190, 0.0075, 0.0042)), 0.010)
-    # Nose: low broad bridge, round tip, wide wings
-    head = union(head, path(s, [(0, -0.0728, 0.0120, 0.0062), (0, -0.0775, -0.0120, 0.0080), (0, -0.0850, -0.0270, 0.0108)], 0.012), 0.012)
-    nose = union(ellipsoid(s, (0, -0.0900, -0.0290), (0.0120, 0.0104, 0.0095)), ellipsoid(s, (0.0137, -0.0800, -0.0318), (0.0080, 0.0118, 0.0080), (0.2, 0, 0)), 0.0060)
-    head = union(head, nose, 0.0050)
-    head = carve(head, ellipsoid(s, (0.0090, -0.0878, -0.0405), (0.0046, 0.0060, 0.0024), (0.1, 0.25, 0)), 0.0022)
-    head = carve(head, cone(s, (0, -0.0925, -0.0460), (0, -0.0925, -0.0540), 0.0014, 0.0028), 0.006)
-    # Lips, with the parting line pressed in along their curve
-    upper = path(s, [(0.0, -0.0842, -0.0608, 0.0042), (0.0060, -0.0846, -0.0600, 0.0046), (0.0160, -0.0800, -0.0614, 0.0032), (0.0262, -0.0728, -0.0632, 0.0010)], 0.003)
-    lower = path(s, [(0.0, -0.0830, -0.0702, 0.0055), (0.0100, -0.0815, -0.0696, 0.0050), (0.0180, -0.0772, -0.0676, 0.0034), (0.0255, -0.0728, -0.0644, 0.0010)], 0.004)
-    head = union(head, union(upper, lower, 0.0012), 0.0040)
-    parting = np.abs(s.Z + 0.0654 - 0.0022 * (s.X / 0.027) ** 2 + 0.0008 * np.exp(-((s.X / 0.004) ** 2))) - 0.0004
-    parting = np.maximum(parting, np.maximum(s.X - 0.0256, s.Y + 0.05))
-    head = carve(head, np.maximum(parting, -(head + 0.0026)), 0.0014)
-    # Ear: tilted dish with a rim and a lobe
-    tilt = (0.20, 0.24, -0.62)
-    ear = ellipsoid(s, (0.0765, 0.0120, -0.0170), (0.0058, 0.0170, 0.0265), tilt)
-    ear = union(ear, ellipsoid(s, (0.0710, 0.0020, -0.0385), (0.0050, 0.0085, 0.0085), tilt), 0.014)
-    ear = carve(ear, ellipsoid(s, (0.0818, 0.0060, -0.0130), (0.0052, 0.0110, 0.0180), tilt), 0.0035)
-    ear = union(ear, ellipsoid(s, (0.0752, 0.0110, -0.0150), (0.0036, 0.0050, 0.0130), tilt), 0.003)
-    head = union(head, ear, 0.006)
-    head = union(head, cone(s, (0, 0.040, -0.17), (0, 0.022, -0.06), 0.050, 0.045), 0.026)
-
-    # Eyelids wrap the eyeball, then the almond opening is cut and the fold pressed in above it
-    lids = ellipsoid(s, EYE, (EYE_RADIUS + 0.0017,) * 3)
-    head = union(head, intersect(lids, s.Y - (EYE[1] + 0.004)), 0.0060)
-    u = (s.X - EYE[0]) / EYE_HALF
-    lift = s.Z - EYE[2] + 0.0020 - 0.0007 * u
-    arch = np.maximum(1 - np.abs(u) ** 2.2, -1)
-    opening = np.maximum(lift - 0.0058 * arch * (1 - 0.10 * u), -lift - 0.0039 * arch * (1 + 0.12 * u)) * 0.88
-    fold = np.maximum(np.abs(lift - 0.0058 * arch * (1 - 0.10 * u) - 0.0030) - 0.0003, np.maximum(np.abs(s.X - EYE[0] - 0.001) - 0.0150, s.Y + 0.03))
-    head = carve(head, np.maximum(fold, -(head + 0.0009)), 0.0010)
-    head = carve(head, np.maximum(opening, s.Y - EYE[1]), 0.0010)
-    return head, opening
+# Seen from the front, x and z: the glass, wide at the temples and pointed over the nose
+VISOR = [(-0.02, 0.0300), (0.012, 0.0300), (0.052, 0.0370), (0.086, 0.0300), (0.120, 0.0160), (0.120, 0.0010), (0.084, -0.0060), (0.048, -0.0190), (0.018, -0.0270), (0.008, -0.0370), (-0.02, -0.0370)]
 
 
-# Lowest height of the hair around the head: angle in degrees from the face (+ is his left, image right), height
-HAIRLINE = [
-    (-180, -0.074), (-150, -0.071), (-125, -0.058), (-106, -0.045), (-98, -0.024), (-93, -0.006), (-89, 0.0085), (-82, 0.0085), (-78.5, -0.009),
-    (-71, -0.008), (-67, 0.016), (-60, 0.038), (-53, 0.057), (-43, 0.0715), (-30, 0.0755), (-15, 0.0740), (0, 0.0685), (10, 0.0635),
-    (24, 0.0630), (40, 0.0605), (51, 0.0490), (60, 0.0360), (67, 0.0160), (71, -0.008), (78.5, -0.009), (82, 0.0085), (89, 0.0085), (93, -0.006),
-    (98, -0.024), (106, -0.045), (125, -0.058), (150, -0.071), (180, -0.074),
-]
-
-
-def hairline(angle):
-    return np.interp(angle, *zip(*HAIRLINE)).astype(np.float32)
-
-
-def around(x, y):
-    return np.degrees(np.arctan2(x / 0.0725, -(y - 0.020) / 0.094))
-
-
-def hair_field(s, head, shared=False):
-    """Short tapered sides, full top. Returns the smooth mass the strands are combed over.
-
-    shared: only the part that both sides have in common, for hiding the symmetric skin below.
-    """
-    angle = around(s.X, s.Y)
-    above_line = s.Z - (np.maximum(hairline(angle), hairline(-angle)) if shared else hairline(angle))
-    top = superellipsoid(s, (0.0010, 0.021, 0.028), (0.0815, 0.1000, 0.0890), 2.5)
-    in_front = np.clip((62 - np.abs(angle)) / 18, 0, 1)
-    rise = np.clip(above_line, 0, 0.2)
-    thickness = 0.0006 + rise * (0.14 + 1.0 * in_front) + np.clip(s.Z - 0.046, 0, 0.2) * 0.7
-    # Never thinner than a few millimetres, or the forehead would poke through
-    mass = union(intersect(top, head - thickness, 0.006), head - np.minimum(0.0006 + rise * 0.14, 0.0045), 0.003)
-    return intersect(mass, -above_line * 0.6, 0.0015)
-
-
-def comb_strands(field, s, k):
-    """Presses rounded strands into the hair: loose waves swept to his left on top, short bristle on the sides."""
-    rng = random.Random(7)
-    jitter = lambda v: rng.uniform(-v, v)
-    # start, flow at the root, flow at the tip, length, radius, lift, flick, wave, sink, phase
-    strands = []
-
-    def strand(start, root, tip, length, radius, lift, flick, wave, sink):
-        strands.append((*start, *root, *tip, length, radius, lift, flick, wave, sink, rng.uniform(0, 6.28)))
-
-    # Sides and back: short bristle that lies down and back
-    for row in range(13):
-        z = 0.092 - row * 0.0130
-        for column in range(44):
-            angle = -180 + (column + 0.5 * (row % 2)) * 360 / 44 + jitter(2.0)
-            if abs(angle) < 58 or z < float(hairline(angle)) + 0.010:
-                continue
-            a, lean = math.radians(angle), 0.45 + jitter(0.35)
-            strand(
-                (0.074 * math.sin(a), 0.020 - 0.096 * math.cos(a), z + jitter(0.003)), (0, lean, -1), (0, lean, -1),
-                rng.uniform(0.017, 0.022), 0.0022 + max(z - 0.045, 0) * 0.030 + jitter(0.0003), 0, 0, 0.15, 0.68 - max(z - 0.045, 0) * 6,
-            )
-    # Top: overlapping waves from the parting on his right, across and slightly forward
-    for row in range(23):
-        y = 0.110 - row * 0.0083
-        for column in range(7):
-            x = -0.070 + column * 0.0190 + 0.009 * (row % 2) + jitter(0.005)
-            sideways = 0.55 * (y + 0.02) / 0.13 - 0.22 + jitter(0.25)
-            strand(
-                (x, y + jitter(0.004), 0.105), (1.0, sideways, -0.2), (1.0, sideways + 0.35, -0.2),
-                rng.uniform(0.028, 0.044), rng.uniform(0.0030, 0.0046), rng.uniform(0.0005, 0.0040), rng.uniform(0.0005, 0.0040), 0.55, 0.30,
-            )
-    # Fringe: rolls down the front towards his left and ends unevenly around the hairline
-    for layer, high in enumerate((0.108, 0.099, 0.088)):
-        for i in range(19):
-            x = -0.062 + i * 0.0068 + 0.0023 * layer + jitter(0.0015)
-            across = max(min((x + 0.018) / 0.068, 0.78), -0.95)
-            drop = float(hairline(math.degrees(math.asin(across))))
-            lean = 0.85 + jitter(0.25)
-            strand(
-                (x, -0.078 + 7 * x * x, high), (lean, -0.2, -0.9), (lean - 0.35, -0.2, -0.9),
-                (high - drop) * 1.35 + jitter(0.006), rng.uniform(0.0026, 0.0040), rng.uniform(0.0, 0.0050), rng.uniform(0.0005, 0.0045), 0.40, 0.20,
-            )
-
-    # All strands grow together, step by step along the surface
-    surface = Sampler(field.copy(), s.origin, s.cell)
-    table = np.array(strands)
-    p, root, tip = table[:, 0:3], table[:, 3:6], table[:, 6:9]
-    length, radius, lift, flick, wave, sink, phase = table[:, 9:].T[..., None]
-    p = surface.settle(p, 6, 3.0)
-    steps, rows = 7, []
-    for i in range(steps):
-        t = i / (steps - 1)
-        n = surface.normal(p)
-        r = np.maximum(radius * min(0.55 + 1.6 * t, 1) * (1 - max(t - 0.45, 0) / 0.55) ** 0.75, 0.0005)
-        height = lift * math.sin(min(t * 1.4, 1) * math.pi / 2) + flick * max(t - 0.6, 0) ** 2 * 6 - radius * sink * (1 - 0.5 * t)
-        rows.append(np.concatenate([p + n * height, r], axis=1))
-        flow = root + (tip - root) * t
-        flow = flow - n * (flow * n).sum(1, keepdims=True)
-        flow /= np.maximum(np.linalg.norm(flow, axis=1, keepdims=True), 1e-6)
-        flow += np.cross(n, flow) * wave * np.sin(phase + t * 5.0)
-        p = surface.settle(p + flow * length / (steps - 1), 2, 3.0)
-    for points in np.stack(rows, axis=1).tolist():
-        stamp(field, s, points, k)
-
-
-def build_hair():
-    half = Space((0, 0.096), (-0.108, 0.136), (-0.092, 0.140), 0.0017 if DRAFT else 0.0011)
-    head = unfold(half.fill(lambda part: head_field(part)[0]))
-    s = half.both_sides()
-    field = s.fill(lambda part: hair_field(part, head[:, :, np.searchsorted(s.zs, part.zs[0] - 1e-6):][:, :, :len(part.zs)]))
-    comb_strands(field, s, 0.0007)
-    hair = s.mesh(field, 'hair', triangles=6000 if DRAFT else 9000, hidden=head)
-
-    def fade(p):
-        # Clipped sides: skin shows through more the closer to the hairline
-        line = hairline(around(p[:, 0], p[:, 1]))
-        near = np.clip(1 - (p[:, 2] - line) / 0.026, 0, 1) * np.clip((np.abs(around(p[:, 0], p[:, 1])) - 50) / 12, 0, 1)
-        return 0.018 + 0.17 * near ** 1.5
-
-    tint(hair, fade)
-    return hair
-
-
-def build_eyes(parts):
-    for sign in (-1, 1):
-        centre = Vector((sign * EYE[0], EYE[1], EYE[2]))
-        gaze = Vector((-sign * 0.02, -1, -0.01)).normalized()
-        turn = gaze.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        for kind, radius, depth, cuts in (('eye', EYE_RADIUS, 0, 14), ('iris', IRIS, 0.0002, 8), ('pupil', 0.0028, 0.0004, 6), ('glint', 0.0009, 0.0006, 4)):
-            # Square grid pressed into a round disc, then laid on the eyeball; the eyeball itself is a half sphere
-            bpy.ops.mesh.primitive_grid_add(x_subdivisions=cuts, y_subdivisions=cuts, size=2)
-            obj = bpy.context.object
-            obj.name = obj.data.name = f'{kind}_{"R" if sign < 0 else "L"}'
-            shift = Vector((0.0018, 0.0020, 0)) if kind == 'glint' else Vector()
-            for v in obj.data.vertices:
-                x, y = v.co.x, v.co.y
-                x, y = x * math.sqrt(1 - y * y / 2), y * math.sqrt(1 - x * x / 2)
-                if kind == 'eye':
-                    r = min(math.hypot(x, y), 1)
-                    k = math.sin(r * math.pi / 2) / max(r, 1e-6)
-                    v.co = Vector((x * k, y * k, math.cos(r * math.pi / 2))) * EYE_RADIUS
-                else:
-                    v.co = Vector((x * radius, y * radius, 0)) + shift
-                    v.co.z = math.sqrt(EYE_RADIUS**2 - v.co.x**2 - v.co.y**2) + depth
-            obj.data.transform(Matrix.Translation(centre) @ turn)
-            obj.data.shade_smooth()
-            obj.location = (0, 0, 0)
-            parts[kind].append(obj)
-
-
-def build_head():
-    s = Space((0, 0.096), (-0.108, 0.125), (-0.160, 0.112), 0.0013 if DRAFT else 0.0008)
+def build_helmet():
+    """Shell in two halves, the glass in the front one, and the ribbed neck that turns with it inside the collar."""
+    s = Space((0, 0.118), (-0.122, 0.150), (-0.130, 0.145), 0.0018 if DRAFT else 0.0011)
 
     def shapes(part):
-        head, opening = head_field(part)
-        # Thin raised patches: brows and lips
-        outline = front(part, BROW)
-        brow = np.maximum(intersect(head - 0.0004 - 0.0007 * np.clip(-outline / 0.0020, 0, 1), outline, 0.0004), np.maximum(-(head + 0.0010), part.Y + 0.02))
-        # Lash line along the upper edge of the opening
-        lash = np.maximum(np.abs(opening) - 0.0008, np.maximum(EYE[2] - 0.0012 - part.Z, np.abs(part.X - EYE[0]) - EYE_HALF - 0.0005))
-        lash = intersect(lash, np.abs(ellipsoid(part, EYE, (EYE_RADIUS + 0.0013,) * 3)) - 0.0010, 0.0006)
-        lip_line = front(part, LIPS)
-        lips = np.maximum(intersect(head - 0.0002 - 0.0004 * np.clip(-lip_line / 0.0015, 0, 1), lip_line, 0.0003), np.maximum(-(head + 0.0010), part.Y + 0.05))
-        # Skin that never shows: under the hair, the lips and the brows
-        cover = np.minimum(hair_field(part, head, shared=True) + 0.001, np.maximum(np.minimum(lip_line, front(part, BROW)), part.Y + 0.02))
-        return head, brow, np.maximum(lash, part.Y - EYE[1]), lips, cover
+        outer = helmet_shell(part)
+        glass = np.maximum(front(part, VISOR), part.Y - 0.004)
+        # Raised crest, brow over the glass, cheek guards and discs over the ears
+        crest = intersect(outer - 0.0055, np.maximum(np.abs(part.X) - 0.0135 + 0.05 * np.clip(-part.Y, 0, 0.1), 0.055 - part.Z), 0.003)
+        brow = shell(outer, intersect(front(part, [(-0.02, 0.0325), (0.014, 0.0325), (0.054, 0.0400), (0.118, 0.0260), (0.118, 0.0480), (0.052, 0.0640), (-0.02, 0.0560)]), part.Y + 0.010), 0.0060)
+        cheek = shell(outer, intersect(front(part, [(0.034, -0.0310), (0.060, -0.0225), (0.110, -0.0110), (0.110, -0.0640), (0.066, -0.1080), (0.046, -0.0980)]), part.Y - 0.006), 0.0050)
+        chin = shell(outer, intersect(front(part, [(-0.02, -0.0790), (0.022, -0.0790), (0.034, -0.0960), (0.026, -0.1260), (-0.02, -0.1260)]), part.Y + 0.02), 0.0060)
+        disc = intersect(np.hypot(part.Y - 0.022, part.Z + 0.006) - 0.0290, np.maximum(part.X - 0.1035, 0.080 - part.X), 0.003)
+        disc = carve(disc, intersect(np.hypot(part.Y - 0.022, part.Z + 0.006) - 0.0185, 0.1000 - part.X), 0.002)
+        disc = np.minimum(disc, intersect(np.hypot(part.Y - 0.022, part.Z + 0.006) - 0.0120, np.maximum(part.X - 0.1045, 0.080 - part.X), 0.002))
+        solid = np.minimum(np.minimum(np.minimum(outer, crest), np.minimum(brow, cheek)), np.minimum(chin, disc))
+        # Breathing slits beside the mouth and long seams over the skull
+        for k in range(3):
+            solid = carve(solid, box(part, (0.0130 + 0.0085 * k, -0.112, -0.0610), (0.0016, 0.016, 0.0095), 0.0014, (0, 0.20, 0)), 0.001)
+        solid = carve(solid, np.maximum(np.abs(part.X - 0.040 - 0.10 * np.clip(0.10 - part.Z, 0, 1)) - 0.0010, np.maximum(-(outer + 0.0025), np.maximum(0.050 - part.Z, -part.Y - 0.045))), 0.0015)
+        solid = carve(solid, np.maximum(np.abs(part.Z + 0.040 + 0.25 * part.Y) - 0.0010, np.maximum(-(outer + 0.0025), 0.050 - part.Y)), 0.0015)
+        hollow = np.maximum(solid, -(outer + 0.0065))
+        hollow = carve(hollow, glass, 0.0015)
+        # The halves meet along a slanted line behind the temples
+        meet = part.Y - (0.004 - 0.55 * np.clip(part.Z - 0.045, -0.02, 1))
+        back, face = intersect(hollow, 0.0006 - meet, 0.0012), intersect(hollow, meet + 0.0006, 0.0012)
+        pane = np.maximum(np.maximum(outer + 0.0022, -(outer + 0.0052)), np.maximum(glass - 0.0012, meet + 0.0006))
+        return back, face, pane
 
-    head, brow, lash, lips, cover = s.fill(shapes)
-    skin = s.mesh(head, 'skin', triangles=7000 if DRAFT else 8600, hidden=cover)
-    brows = s.mesh(brow, 'brows', triangles=700)
-    tint(brows, lambda p: 0.06 + 0.16 * np.clip((np.abs(p[:, 0]) - 0.036) / 0.02, 0, 1) + 0.14 * np.clip((0.021 - np.abs(p[:, 0])) / 0.008, 0, 1))
-    parts = {
-        'skin': [skin], 'lips': [s.mesh(lips, 'lips', triangles=900)], 'hair': [build_hair(), brows],
-        'lash': [s.mesh(lash, 'lashes', triangles=400)], 'eye': [], 'iris': [], 'pupil': [], 'glint': [],
-    }
-    build_eyes(parts)
+    back, face, pane = s.fill(shapes)
+    parts = {'armour': [s.mesh(back, 'helmet_back', triangles=2600), s.mesh(face, 'helmet_face', triangles=2800)], 'visor': [s.mesh(pane, 'helmet_glass', triangles=500)]}
     for group in parts.values():
         for obj in group:
-            obj.data.transform(Matrix.Translation((0, HEAD_Y, EYE_LINE)) @ obj.matrix_world)
-            obj.matrix_world = Matrix()
+            obj.data.transform(Matrix.Translation((0, HEAD_Y, EYE_LINE)))
+    neck = Space((0, 0.075), (-0.060, 0.105), (1.490, 1.606), 0.0020 if DRAFT else 0.0012)
+    ribs = neck.fill(lambda part: intersect(neck_field(part, 0.0022 + 0.0016 * np.cos(part.Z * 2 * np.pi / 0.0115)), np.maximum(part.Z - 1.600, 1.495 - part.Z), 0.002))
+    parts['suit'] = [neck.mesh(ribs, 'helmet_neck', triangles=1100)]
     return parts
 
 
 # ---------------------------------------------------------------- preview
 
-GREYS = {
-    'suit': (0.045, 0.62, 0.0), 'armour': (0.17, 0.38, 0.25), 'skin': (0.50, 0.55, 0.0), 'lips': (0.36, 0.45, 0.0), 'hair': (1.0, 0.68, 0.0),
-    'lash': (0.02, 0.6, 0.0), 'eye': (0.62, 0.25, 0.0), 'iris': (0.030, 0.2, 0.0), 'pupil': (0.004, 0.1, 0.0), 'glint': (1.0, 0.3, 0.0),
-}
+GREYS = {'suit': (0.045, 0.62, 0.0), 'armour': (0.17, 0.38, 0.25), 'visor': (0.01, 0.08, 0.5)}
 
 
 def render_previews(folder):
@@ -667,11 +464,10 @@ def render_previews(folder):
         'boots': ((1.2, -1.9, 0.75), (0.02, -0.03, 0.12), 130, (1000, 800)),
         'fist_inside': ((-0.9, 0.9, 1.0), (0.29, -0.03, 0.89), 230, (800, 800)),
         'back': ((-1.6, 2.6, 1.45), (0, 0, 1.28), 85, (900, 1000)),
-        'face': ((0, -1.9, 1.65), (0, 0, 1.625), 190, (900, 1000)),
-        'face_turn': ((-1.15, -1.5, 1.67), (0, 0, 1.625), 190, (900, 1000)),
-        'face_side': ((1.9, 0, 1.65), (0, 0.01, 1.625), 190, (900, 1000)),
-        # 0.25 mm per pixel at the face, for laying over the reference photo
-        'match': ((0, -1.77, EYE_LINE), (0, 0, EYE_LINE), 244.8, (800, 1000)),
+        'helmet': ((0, -1.9, 1.65), (0, 0, 1.625), 190, (900, 1000)),
+        'helmet_turn': ((-1.15, -1.5, 1.67), (0, 0, 1.625), 190, (900, 1000)),
+        'helmet_side': ((1.9, 0, 1.65), (0, 0.01, 1.625), 190, (900, 1000)),
+        'helmet_back': ((-0.9, 1.7, 1.60), (0, 0.01, 1.600), 190, (900, 1000)),
     }
     wanted = [a for a in ARGS if a in views] or list(views)
     for name in wanted:
@@ -689,8 +485,10 @@ def main():
         bpy.data.objects.remove(obj)
     clock = time.time()
     parts = {}
-    for builder in ((build_head,) if '--head' in ARGS else (suit_and_armour,) if '--body' in ARGS else (suit_and_armour, build_head)):
-        parts.update(builder())
+    chosen = [b for flag, b in (('--body', suit_and_armour), ('--helmet', build_helmet)) if flag in ARGS]
+    for builder in chosen or (suit_and_armour, build_helmet):
+        for slot, objects in builder().items():
+            parts.setdefault(slot, []).extend(objects)
         print(f'[pilot] {builder.__name__} {time.time() - clock:.0f}s')
     total = 0
     for slot, objects in parts.items():
@@ -701,17 +499,12 @@ def main():
         shader.inputs['Base Color'].default_value = (value, value, value, 1)
         shader.inputs['Roughness'].default_value = roughness
         shader.inputs['Metallic'].default_value = metallic
-        if slot == 'hair':
-            shade = material.node_tree.nodes.new('ShaderNodeVertexColor')
-            shade.layer_name = 'shade'
-            material.node_tree.links.new(shade.outputs['Color'], shader.inputs['Base Color'])
         count = 0
         for obj in objects:
             obj.data.materials.clear()
             obj.data.materials.append(material)
             count += sum(len(p.vertices) - 2 for p in obj.data.polygons)
-        shown = 0.04 if slot == 'hair' else value
-        material.diffuse_color = (shown, shown, shown, 1)
+        material.diffuse_color = (value, value, value, 1)
         total += count
         print(f'[pilot] {slot}: {count} triangles')
     print(f'[pilot] total {total} triangles')
@@ -729,4 +522,5 @@ def main():
         print(f'[pilot] rendered {time.time() - clock:.0f}s')
 
 
-main()
+if __name__ == '__main__':
+    main()

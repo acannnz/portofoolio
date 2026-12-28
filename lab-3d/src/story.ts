@@ -1,7 +1,7 @@
-import { CUT, PLATE_COUNT, plateAt, projectAt, RESTS } from './script';
+import { CUT, PLATE_COUNT, plateAt, PLATES_BACK, projectAt, RESTS } from './script';
 
 /** Story time during which each chapter's text is up. */
-const SHOWN: [from: number, to: number][] = [[-1, 0.40], [0.98, 1.84], [1.99, 2.86], [3.10, 3.99], [4.26, 4.74], [5.14, 9]];
+const SHOWN: [from: number, to: number][] = [[-1, 0.27], [1.12, 1.62], [1.99, 2.69], [3.10, 3.99], [4.26, 4.74], [5.14, 9]];
 
 export interface Point {
     x: number;
@@ -11,10 +11,14 @@ export interface Point {
 export interface Story {
     /** Story time from the scroll position; `still` returns the nearest resting moment instead. */
     time: (still: boolean) => number;
+    /** The scene plays a little behind the scroll; from the first call on, texts follow the scene. */
+    show(time: number): void;
     /** Scrolls straight to a moment. */
     seek(time: number): void;
     /** Screen positions of the floating plates, for the lines to their labels. */
     anchors(points: Point[]): void;
+    /** The skill whose label is under the pointer, or -1. */
+    pointed(): number;
     /** The 3D context is gone: back to the plain page. */
     lost(): void;
 }
@@ -57,15 +61,16 @@ export function createStory(): Story {
     const restAt = (time: number) => RESTS.findLast(([from]) => time >= from)?.[1] ?? 0;
 
     const on = (element: Element, state: boolean) => element.classList.toggle('on', state);
+    let playing: number | null = null;
     const update = () => {
-        const time = calm.matches ? restAt(now()) : now();
+        const time = calm.matches ? restAt(now()) : (playing ?? now());
         chapters.forEach((chapter, index) => on(chapter, time >= SHOWN[index][0] && time < SHOWN[index][1]));
         const skill = Math.min(PLATE_COUNT - 1, Math.floor((time - plateAt(0) - 0.03) / (plateAt(1) - plateAt(0))));
         skills.forEach((item, index) => {
             on(item, index <= skill && time > 2);
             item.classList.toggle('now', index === skill);
-            lines[index].line.classList.toggle('on', index <= skill && time > 2 && time < 2.86);
-            lines[index].dot.classList.toggle('on', index <= skill && time > 2 && time < 2.86);
+            lines[index].line.classList.toggle('on', index <= skill && time > 2 && time < PLATES_BACK);
+            lines[index].dot.classList.toggle('on', index <= skill && time > 2 && time < PLATES_BACK);
         });
         const half = (projectAt(1) - projectAt(0)) / 2;
         projects.forEach((item, index) => on(item, time > projectAt(index) - half * 0.62 && time < projectAt(index) + half * 0.72));
@@ -115,9 +120,21 @@ export function createStory(): Story {
         }
     }
 
+    let pointed = -1;
+    skills.forEach((item, index) => {
+        item.addEventListener('pointerenter', () => (pointed = index));
+        item.addEventListener('pointerleave', () => (pointed = -1));
+    });
+
     return {
+        pointed: () => pointed,
         time(still) {
             return still ? restAt(now()) : now();
+        },
+        show(time) {
+            if (playing !== null && Math.abs(playing - time) < 0.0002) return;
+            playing = time;
+            update();
         },
         seek: (time) => go(time),
         anchors(points) {
@@ -133,6 +150,7 @@ export function createStory(): Story {
             });
         },
         lost() {
+            playing = null;
             root.classList.remove('cinema', 'scene-ready');
         },
     };

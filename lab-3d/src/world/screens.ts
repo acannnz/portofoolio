@@ -59,10 +59,10 @@ function clinicMap(): Texture {
         c.fill();
         c.stroke();
         c.fillStyle = '#f2fcff';
-        c.font = '700 46px "Plus Jakarta Sans", system-ui, sans-serif';
+        c.font = '800 56px "Big Shoulders Display", "Arial Narrow", sans-serif';
         c.fillText(code, x, y + 4);
         c.fillStyle = '#9fd4e4';
-        c.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
+        c.font = '500 25px Barlow, system-ui, sans-serif';
         c.fillText(label, x, y + 38);
     }
     const texture = new CanvasTexture(canvas);
@@ -120,6 +120,8 @@ export async function buildScreens(): Promise<Screen[]> {
         texture.anisotropy = 8;
         return texture;
     };
+    // The module map is drawn text; without the web fonts it falls back like the page does
+    await Promise.race([Promise.all(['800 56px "Big Shoulders Display"', '500 25px Barlow'].map((font) => document.fonts.load(font))), new Promise((resolve) => setTimeout(resolve, 2500))]).catch(() => {});
     const images = await Promise.all([load('tokosendiri'), Promise.resolve(clinicMap()), load('angry-birds'), load('jasawebsitesendiri')]);
     const frame = frameGeometry();
     const face = new PlaneGeometry(WIDTH, HEIGHT);
@@ -162,8 +164,10 @@ export async function buildScreens(): Promise<Screen[]> {
                         vec2 block = floor(vUv * vec2(32.0, 18.0));
                         float wave = length((block / vec2(32.0, 18.0) - 0.5) * vec2(1.6, 0.9)) + hash(block) * 0.35;
                         float on = smoothstep(wave, wave + 0.08, uPower * 1.5);
+                        // Dims as the camera sweeps past, so a white page never fills the view
+                        float near = mix(0.16, 1.0, smoothstep(3.0, 13.0, distance(vPlace, uEye)));
                         vec3 image = texture2D(uImage, vUv).rgb;
-                        vec3 colour = mix(vec3(0.006, 0.009, 0.013), image * mix(0.80, 0.74, uNight), on);
+                        vec3 colour = mix(vec3(0.006, 0.009, 0.013), image * mix(0.80, 0.74, uNight) * near, on);
                         colour += vec3(0.4, 1.8, 2.6) * smoothstep(0.09, 0.0, abs(uPower * 1.5 - wave)) * step(0.01, uPower) * step(uPower, 0.99) * 0.6;
                         gl_FragColor = vec4(mix(colour, skyColour(normalize(vPlace - uEye)), hazeAmount(vPlace) * mix(1.0, 0.35, on)), 1.0);
                     }`,
