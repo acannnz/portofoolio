@@ -1,27 +1,36 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Scene, WebGLRenderer } from 'three';
+import { Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial, Scene, WebGLRenderer } from 'three';
 import { createCamera, frameCamera } from './scene/camera';
-import { buildSceneGeometry } from './scene/geometry';
+import { buildCity } from './scene/city';
+import { loadMecha } from './scene/mecha';
+import { buildRooftop } from './scene/rooftop';
 
 const MAX_PIXEL_RATIO_TOUCH = 1.5;
 const MAX_PIXEL_RATIO_DESKTOP = 2;
 
-/** Renderer and scene. Tahap 1: plain grey blockout, real materials and sun come in Tahap 2. */
-export function createStage(canvas: HTMLCanvasElement): void {
+const grey = (value: number, roughness = 0.85) =>
+    new MeshStandardMaterial({ color: new Color().setScalar(value), roughness });
+
+/** Renderer and scene. Tahap 1: plain grey blockout, real materials and neon light come in Tahap 2. */
+export async function createStage(canvas: HTMLCanvasElement): Promise<void> {
+    // Fetched first: without the mecha there is nothing to show, and the poster stays
+    const mecha = await loadMecha({ armor: grey(0.5, 0.6), frame: grey(0.12), visor: grey(0.02, 0.3), socket: grey(0.8) });
+
     const renderer = new WebGLRenderer({ canvas, antialias: true });
     const isTouch = matchMedia('(pointer: coarse)').matches;
 
     const scene = new Scene();
-    scene.background = new Color('#a3a3a3');
+    const haze = new Color('#8c8c8c');
+    scene.background = haze;
+    // Only here so the towers separate by distance; the real haze is tuned in Tahap 2
+    scene.fog = new Fog(haze, 25, 420);
 
-    const key = new DirectionalLight('#ffffff', 2.4);
-    key.position.set(-6, 5, 4);
-    scene.add(key, new HemisphereLight('#ffffff', '#6a6a6a', 1.3));
+    const key = new DirectionalLight('#ffffff', 2.6);
+    key.position.set(-4, 5, 5);
+    const rim = new DirectionalLight('#ffffff', 2.2);
+    rim.position.set(5, 4, -5);
+    scene.add(key, rim, new HemisphereLight('#ffffff', '#4a4a4a', 0.9));
 
-    const geometry = buildSceneGeometry();
-    scene.add(
-        new Mesh(geometry.stone, new MeshStandardMaterial({ color: '#8c8c8c', roughness: 0.9 })),
-        new Mesh(geometry.water, new MeshStandardMaterial({ color: '#5c5c5c', roughness: 0.6 })),
-    );
+    scene.add(mecha, new Mesh(buildRooftop(), grey(0.16)), buildCity(grey(0.09), grey(0.8)));
 
     const camera = createCamera();
 

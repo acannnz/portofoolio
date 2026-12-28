@@ -18,7 +18,7 @@ async function start(): Promise<void> {
 
     try {
         const { createStage } = await import('./stage');
-        createStage(canvas);
+        await createStage(canvas);
         document.documentElement.classList.add('scene-ready');
     } catch (error) {
         // The poster stays visible, so a failed scene never blocks the page

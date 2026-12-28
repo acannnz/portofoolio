@@ -6,7 +6,7 @@ Rencana lengkap ada di [RENCANA_3D.md](RENCANA_3D.md).
 
 Konsep portofolio **tetap robot mecha** seperti halaman utama sekarang. Yang berubah hanya aset dan metodenya: dari urutan gambar (`public/frames` 16 MB + `public/pilot` 13 MB) ke adegan 3D realtime. Konsep "Pelataran Senja" di RENCANA_3D.md tidak dipakai. Target ukuran, FPS, tahapan, dan aturan teknis di rencana itu tetap berlaku.
 
-Padanan yang diusulkan (belum disetujui):
+Mecha dibuat sebagai robot penuh dengan **helm tertutup**, tanpa wajah manusia (disetujui Candra 2026-12-28). Padanan elemennya:
 
 | Pelataran Senja | Versi mecha |
 |---|---|
@@ -18,7 +18,7 @@ Padanan yang diusulkan (belum disetujui):
 ## Checklist
 
 - [x] Tahap 0: Fondasi (2026-12-28)
-- [ ] Tahap 1: Bentuk (blockout). Versi pelataran selesai 2026-12-28, perlu diulang untuk mecha
+- [x] Tahap 1: Bentuk (blockout) mecha di atap kota (2026-12-28), menunggu penilaian Candra
 - [ ] Tahap 2: Material dan suasana
 - [ ] Tahap 3: Bake cahaya (mulai dari uji satu lantai + satu kotak)
 - [ ] Tahap 4: Air
@@ -30,6 +30,7 @@ Padanan yang diusulkan (belum disetujui):
 
 - `npm run dev:lab`: server pengembangan di http://localhost:5174/lab/
 - `npm run build:lab`: cek tipe, lalu build ke `public/lab/`
+- `blender -b --factory-startup -P lab-3d/tools/build_mecha.py`: bangun ulang `public/mecha.glb` (hanya bila bentuk mecha diubah)
 - `npm run build`: situs utama + lab sekaligus (dipakai CI dan server)
 
 ## Tahap 0: Fondasi
@@ -55,25 +56,23 @@ Padanan yang diusulkan (belum disetujui):
 
 **Uji:** 390x844 dan 1440x900 di browser aplikasi (kubus tampil, konsol bersih, tidak ada scroll horizontal), Edge headless dengan `--disable-3d-apis` (poster dan 4 tautan tampil), `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
 
-## Tahap 1: Bentuk (blockout), versi pelataran
-
-**Status:** digantikan konsep mecha. Yang bisa dipakai ulang: `chamferedBox`, random ber-seed, penggabungan mesh, dan `camera.ts`.
+## Tahap 1: Bentuk (blockout) mecha
 
 **Kriteria selesai:** komposisi sudah enak dilihat dengan material abu-abu polos. Lolos menurut penilaian screenshot, menunggu penilaian Candra.
 
-**Isi adegan** (`src/scene/geometry.ts`):
-- Pelataran 18 x 14 m dari lempeng tak seragam, dengan celah dan sedikit kemiringan.
-- Bibir kolam dari balok tebal, dan undakan lebar yang turun ke air di antara pilar.
-- Dua pilar persegi polos dari balok bertumpuk, dan dudukan lentera segi delapan dengan cekungan di atasnya.
-- Bidang air datar. Lentera belum dibuat: masuk di Tahap 2 (material logam) dan dipakai di Tahap 5. Posisinya sudah disiapkan di `LANTERN_SEAT`.
+**Isi adegan:**
+- `tools/build_mecha.py`: mecha setinggi sekitar 2 m, dibentuk lewat skrip Blender. Terdiri dari 11 bagian terpisah dengan titik putar di sendi: badan, kepala, lengan, soket inti, serta pelat bahu, lengan bawah, dan dada yang nanti bisa lepas.
+- `src/scene/rooftop.ts`: lantai atap, pembatas, unit pendingin, ruang tangga, pipa, dan landasan bundar. Digabung jadi satu mesh.
+- `src/scene/city.ts`: gedung dan papan neon di kedua sisi jalan raya, memakai `InstancedMesh` (tidak akan memakai lightmap).
+- `src/scene/camera.ts`: kamera rendah supaya mecha tampak tinggi, dengan pengaturan terpisah untuk portrait dan landscape.
 
 **Keputusan:**
-- Random memakai seed tetap (mulberry32). `geometry.ts` tidak menyentuh DOM, jadi bisa dijalankan di Node untuk ekspor bake di Tahap 3. Dibangun dua kali di Node: hasilnya identik.
-- Semua batu digabung jadi satu mesh. `InstancedMesh` belum dipakai karena semua benda berulang (lempeng) adalah batu statis yang nanti memakai lightmap.
-- Undakan dibuat landai dan dalam, karena undakan curam tidak terlihat dari kamera.
-- Kamera (`src/scene/camera.ts`) selalu menghadap lurus dan digeser dengan lens shift, supaya pilar tetap tegak lurus. Portrait dan landscape punya pengaturan sendiri, dan lebar pandang dijaga agar kedua pilar selalu masuk layar.
+- Berbeda dari rencana awal, mecha adalah file model (`mecha.glb`), bukan bentuk dari kode di browser. Bentuk zirah terlalu rumit untuk dibuat saat halaman dibuka. File GLB ikut di-commit, jadi server dan CI tidak butuh Blender.
+- Atap dan kota tetap procedural dengan seed tetap. Dibangun dua kali: hasilnya identik.
+- Kabut abu-abu dipasang lebih awal supaya jarak antargedung terbaca. Disetel ulang di Tahap 2.
 - Belum ada animasi, jadi adegan hanya digambar ulang saat ukuran layar berubah.
+- Blockout versi pelataran batu sudah dihapus; masih ada di riwayat git (commit b4b09ff).
 
-**Ukuran:** 2 draw call (batas 60), 7.426 segitiga (batas 150 ribu), total transfer sekitar 138 KB gzip.
+**Ukuran:** 19 draw call (batas 60), 20.780 segitiga (batas 150 ribu), total sekitar 294 KB gzip (batas 1,5 MB): Three.js + adegan 158 KB, mecha 130 KB. Angka mecha hanya tercapai kalau server mengompres `.glb`; tanpa itu 284 KB. Cek di Tahap 7.
 
-**Uji:** 390x844, 768x1024, dan 1440x900 di browser aplikasi, `npm run build` lolos, `php artisan test` 8 lulus. Belum diuji di HP sungguhan.
+**Uji:** 390x844, 768x1024, 1440x900, dan 1920x1080 di browser aplikasi; Edge headless tanpa WebGL (poster dan tautan tampil); build lolos; `php artisan test` 8 lulus. FPS dan HP sungguhan belum diuji.
