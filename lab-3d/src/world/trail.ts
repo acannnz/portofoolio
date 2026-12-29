@@ -38,9 +38,10 @@ export function buildTrail(): Trail {
                 uniform float uPower;
                 ${SKY}
                 void main() {
-                    float core = 1.0 - abs(vRun.y);
-                    float fade = pow(1.0 - vRun.x, 2.2) * smoothstep(0.0, 0.03, vRun.x);
-                    vec3 colour = mix(vec3(0.10, 0.75, 1.5), vec3(1.5, 3.2, 4.4), core * core * (1.0 - vRun.x));
+                    float core = clamp(1.0 - abs(vRun.y), 0.0, 1.0);
+                    float back = clamp(vRun.x, 0.0, 1.0);
+                    float fade = pow(1.0 - back, 2.2) * smoothstep(0.0, 0.03, back);
+                    vec3 colour = mix(vec3(0.10, 0.75, 1.5), vec3(1.5, 3.2, 4.4), core * core * (1.0 - back));
                     gl_FragColor = vec4(colour * core * core * fade * uPower * (1.0 - 0.7 * hazeAmount(vPlace)), 1.0);
                 }`,
         }),

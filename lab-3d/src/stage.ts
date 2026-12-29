@@ -1,8 +1,8 @@
-import { BoxGeometry, Color, DataTexture, DirectionalLight, Euler, MathUtils, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, Vector3, WebGLRenderer, type Texture } from 'three';
-import { flightAt, GREETING, grounded, palmsAt, poseAt, react, thrustAt, visorAt } from './acting';
+import { BoxGeometry, Color, DataTexture, DirectionalLight, MathUtils, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, Vector3, WebGLRenderer, type Texture } from 'three';
+import { flying, GREETING, grounded, palmsAt, poseAt, thrustAt, visorAt } from './acting';
 import * as direct from './director';
+import { airAt, EDGE_PLACE, EDGE_YAW, middleAt, type Air } from './flight';
 import { Follow } from './follow';
-import { MIDDLE, onRound, openingAt } from './opening';
 import { CUT, LAND, LAUNCH, LIFT, POWER, STOP, TOUCH } from './script';
 import type { Story } from './story';
 import { buildCity } from './world/city';
@@ -156,15 +156,14 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
     const greet = { age: 99 };
     const pointed = PLATES.map(() => 0);
 
-    // The pilot: poses from acting.ts, plus breathing, the pointer, the scroll speed and a click
+    // The pilot: poses from acting.ts, plus breathing, the pointer and a click
     const base = new Vector3();
-    const inAir = new Vector3();
     const turned = new Quaternion();
-    const heading = new Quaternion();
-    const tip = new Euler();
+    const upright = new Vector3(0, 1, 0);
+    const spin = new Quaternion();
+    const air: Air = { place: new Vector3(), turn: new Quaternion(), flat: 0, brake: 0, speed: 0, push: 0 };
     const follow = new Follow();
     const [spot, way] = [new Vector3(), new Vector3()];
-    let pace3 = 0;
     let before = -1;
     let shake = 0;
     /** Everything his weight and his jets do to the roof. */
@@ -196,7 +195,7 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
         }
         // Jets blow the dust off the floor while he hangs close above it
         const height = group.position.y;
-        const blast = thrustAt(time) * Math.max(0, 1 - height / 2.6);
+        const blast = thrustAt(time, air) * Math.max(0, 1 - height / 2.6);
         if (life && blast > 0.15 && group.position.z > -3.2 && Math.random() < delta * 45 * blast) {
             const turn = Math.random() * Math.PI * 2;
             debris.dust(spot.set(group.position.x, 0.04, Math.max(-2.5, group.position.z)), way.set(Math.sin(turn) * 3, 0.15, Math.cos(turn) * 3), 1, 0.6);
@@ -206,44 +205,32 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
     const act = (delta: number, life: number, night: number) => {
         const tall = width / height < 0.9;
         if (before < 0) before = time;
-        const speed = delta > 0 ? MathUtils.clamp((time - before) / delta, -2, 2) : 0;
         const from = before;
         before = time;
-        pace3 += (speed - pace3) * (1 - Math.exp(-delta * 7));
         greet.age += delta;
         const floor = grounded(time);
-        const now = react(poseAt(time), time);
+        const aloft = flying(time);
+        if (!floor || (time >= TOUCH && time < STOP)) airAt(time, tall, air);
+        const now = poseAt(time, air);
         const seated = 1 - MathUtils.smoothstep(time, 0.20, 0.34);
         const breath = Math.sin(clock * 1.55) * life;
-        const drift = Math.sin(clock * 0.52) * life;
-        now.spine[0] += breath * 0.010;
-        now.chest[0] += breath * (0.018 + 0.012 * seated) - Math.abs(pace3) * 0.05 * life;
-        now.hips[0] += drift * 0.010 * floor * (1 - seated);
-        now.hips[1] -= Math.abs(drift) * 0.004 * floor * (1 - seated);
+        now.spine[0] += breath * 0.008;
+        now.chest[0] += breath * (0.014 + 0.010 * seated);
         // The leg over the edge swings
         now.legR.z += Math.sin(clock * 1.15) * 0.035 * seated * life;
         now.legR.point += Math.sin(clock * 1.15 - 0.6) * 0.10 * seated * life;
-        now.pelvis[2] += drift * 0.014;
-        now.chest[2] -= drift * 0.016;
-        now.head[1] += Math.sin(clock * 0.37) * 0.05 * life;
-        for (const arm of [now.armL, now.armR]) {
-            arm.out += (breath * 0.012 + Math.abs(pace3) * 0.10) * life;
-            arm.swing += (drift * 0.02 - pace3 * 0.10) * life;
-        }
-        // In the air nothing is ever quite still: he keeps correcting with arms and legs
-        const loose = (1 - floor) * life;
-        now.pelvis[2] += (Math.sin(clock * 1.7) * 0.030 + Math.sin(clock * 2.9 + 1) * 0.018) * loose;
-        now.pelvis[0] += Math.sin(clock * 1.3 + 2) * 0.030 * loose;
-        now.armL.out += (Math.sin(clock * 2.3) * 0.07 + Math.sin(clock * 5.1) * 0.02) * loose;
-        now.armR.out += (Math.sin(clock * 2.0 + 1.9) * 0.07 + Math.sin(clock * 4.7) * 0.02) * loose;
-        now.legL.z += Math.sin(clock * 1.9 + 0.4) * 0.035 * loose;
-        now.legR.z += Math.sin(clock * 1.6 + 2.6) * 0.045 * loose;
+        // Hanging in the air he sways a little on his jets, and arms and legs answer together
+        const sway = Math.sin(clock * 1.25) * aloft * (1 - air.flat) * life;
+        now.pelvis[2] += sway * 0.030;
+        now.armL.out += sway * 0.05;
+        now.armR.out -= sway * 0.05;
+        now.legR.z += sway * 0.02;
         // The light in the visor first, then the head, then the shoulders follow the pointer
         const facing = time > STOP && (time < POWER || time > CUT) ? 1 : 0.35;
         attention += (facing - attention) * (1 - Math.exp(-delta * 4));
         gaze += ((touch ? Math.sin(clock * 0.45) * 0.7 : pointer.x) * life - gaze) * (1 - Math.exp(-delta * 9));
         pilot.gaze.value = gaze;
-        now.head[1] += pointer.sx * 0.42 * attention * life;
+        now.head[1] += pointer.sx * 0.38 * attention * life;
         now.head[0] += pointer.sy * 0.20 * attention * life;
         now.chest[1] += pointer.sx * 0.13 * attention * life;
         now.spine[1] += pointer.sx * 0.06 * attention * life;
@@ -255,26 +242,19 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
         }
 
         const { group, rig } = pilot;
-        base.copy(direct.PILOT);
-        turned.setFromEuler(tip.set(0, direct.yawAt(time), 0));
-        if (time < STOP) openingAt(time, base, turned, tall ? 0.5 : 1);
-        else if (floor < 1) {
-            const flight = flightAt(time, tall);
-            if (time > CUT) {
-                // Comes down on the spot
-                const fall = 1 - MathUtils.clamp((time - CUT) / (LAND - CUT), 0, 1);
-                base.y += fall * fall * 9;
-            } else {
-                base.y += Math.max(0, time - LAUNCH) ** 1.6 * 160;
-                inAir.set(flight.right + pointer.sx * 0.5, flight.up - pointer.sy * 0.35 + breath * 0.05, -flight.ahead).applyQuaternion(camera.quaternion).add(camera.position);
-                // The body hangs around its middle, not its soles
-                const roll = flight.roll + pointer.sx * 0.12 + (greet.age < 1.1 ? MathUtils.smootherstep(greet.age, 0, 1.1) * Math.PI * 2 : 0);
-                camera.getWorldDirection(look);
-                heading.setFromEuler(tip.set(flight.pitch, Math.atan2(look.x, look.z) + flight.yaw + pointer.sx * -0.15, roll, 'YXZ'));
-                turned.slerp(heading, flight.joined);
-                base.y += MIDDLE;
-                base.lerp(inAir, flight.joined).sub(inAir.set(0, MIDDLE, 0).applyQuaternion(turned));
+        if (time <= LIFT) turned.setFromAxisAngle(upright, EDGE_YAW), base.copy(EDGE_PLACE);
+        else if (!floor || time < STOP) {
+            base.copy(air.place);
+            turned.copy(air.turn);
+            // On the ground the skid turns with the camera's keys
+            if (floor) turned.setFromAxisAngle(upright, direct.yawAt(time));
+            if (greet.age < 1.1 && !floor) {
+                // A click in the air: once around his own length
+                turned.multiply(spin.setFromAxisAngle(upright, MathUtils.smootherstep(greet.age, 0, 1.1) * Math.PI * 2));
             }
+        } else {
+            base.copy(direct.PILOT);
+            turned.setFromAxisAngle(upright, direct.yawAt(time));
         }
         group.position.copy(base);
         group.quaternion.copy(turned);
@@ -282,10 +262,12 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
         group.updateMatrixWorld(true);
         stir(from, delta, life);
 
-        pilot.thrust.value = thrustAt(time) * (1 + 0.12 * Math.abs(pace3));
-        pilot.palms.value = palmsAt(time);
-        const back = Math.min(0.055, time - LIFT - 0.03);
-        trail.draw((amount, out) => onRound(time - amount * back, out, tall ? 0.5 : 1), camera.position, back > 0 && time < TOUCH ? 1 - MathUtils.smoothstep(time, TOUCH - 0.03, TOUCH) : 0);
+        pilot.thrust.value = thrustAt(time, air);
+        pilot.palms.value = palmsAt(time, air);
+        const left = time < 2 ? LIFT : LAUNCH;
+        const back = Math.min(time < 2 ? 0.055 : 0.022, time - left - 0.03);
+        const bright = !floor && time < CUT && back > 0 ? MathUtils.smoothstep(air.speed, 5, 14) * (time < 2 ? 1 - MathUtils.smoothstep(time, TOUCH - 0.03, TOUCH) : 0.5) : 0;
+        trail.draw((amount, out) => middleAt(time - amount * back, tall, out), camera.position, bright);
         const glow = greet.age < 1.4 ? Math.sin((greet.age / 1.4) * Math.PI) : 0;
         pilot.lines.value = 0.22 + 0.85 * night + 0.5 * Math.max(0, 1 - Math.abs(time - 1.35) * 1.6) + glow + 1.2 * Math.exp(-(((time - POWER) / 0.02) ** 2));
         pilot.visor.value = visorAt(time) * (0.8 + 0.45 * night) + glow * 0.8;
@@ -459,6 +441,9 @@ export async function createStage(canvas: HTMLCanvasElement, story: Story): Prom
                 // tools: shrink the name before taking poster.webp
                 title: title.mesh,
                 pilot,
+                renderer,
+                scene,
+                camera,
                 /** Camera override for looking closely: position, look-at, field of view. */
                 view(...at: number[]) {
                     closeUp = at.length ? at : null;

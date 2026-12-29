@@ -2,11 +2,11 @@ import { flat, PARTS, unflat, type Pose } from './world/rig';
 
 /** Natural frequency (radians per second) and damping of each part: the trunk is heavy and firm, hands and head trail behind and settle late. */
 const FEEL: Record<string, [frequency: number, damping: number]> = {
-    hips: [30, 0.75], pelvis: [26, 0.72], spine: [22, 0.66], chest: [19, 0.62], head: [17, 0.60], upper: [16, 0.58], elbow: [13, 0.52], hand: [11, 0.48], leg: [15, 0.60],
+    hips: [30, 1], pelvis: [26, 1], spine: [22, 0.95], chest: [20, 0.92], head: [17, 0.90], upper: [16, 0.88], elbow: [14, 0.86], hand: [13, 0.84], leg: [15, 0.95],
 };
 
 /**
- * Follow-through: every joint hangs on a spring behind the pose it is told to take, so moves overlap, overshoot and settle in real time,
+ * Follow-through: every joint hangs on a spring behind the pose it is told to take, so moves overlap and settle in real time without wobbling,
  * also when the visitor stops scrolling halfway or scrolls back. Planted hands and feet are exempt: they must not slip.
  */
 export class Follow {

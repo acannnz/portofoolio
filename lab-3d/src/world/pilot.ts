@@ -268,17 +268,20 @@ void main() {
     transformed += along * dot(transformed - root, along) * (vPower - 1.0);
 #include <skinning_vertex>
 #include <project_vertex>
-    vFace = abs(normalize(normalMatrix * objectNormal).z);
+    vFace = abs((normalMatrix * objectNormal).z) / max(length(normalMatrix * objectNormal), 1e-5);
 }`,
         fragmentShader: `uniform float uTime;
 varying vec2 vUv;
 varying float vFace;
 varying float vPower;
 void main() {
-    float reach = 1.0 - vUv.y;
+    // Antialiased edges read a little past the end of the cone, and a power of less than nothing is a white-hot pixel
+    float near = clamp(vUv.y, 0.0, 1.0);
+    float face = clamp(vFace, 0.0, 1.0);
+    float reach = 1.0 - near;
     float flicker = 0.85 + 0.15 * sin(uTime * 61.0 + reach * 9.0) * sin(uTime * 37.0);
-    float heat = pow(vUv.y, 2.2) * vFace * vFace * flicker * min(1.0, vPower * 1.6);
-    gl_FragColor = vec4(mix(vec3(0.10, 0.9, 1.9), vec3(1.6, 3.2, 4.2), pow(vUv.y, 6.0)) * heat, 1.0);
+    float heat = pow(near, 2.2) * face * face * flicker * min(1.0, vPower * 1.6);
+    gl_FragColor = vec4(mix(vec3(0.10, 0.9, 1.9), vec3(1.6, 3.2, 4.2), pow(near, 6.0)) * heat, 1.0);
 }`,
     });
     return attach(

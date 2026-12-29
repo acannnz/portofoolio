@@ -1,17 +1,17 @@
 export type Key = [time: number, ...values: number[]];
 
-/** Smooth curve through keys. Tight: never overshoots a key (monotone cubic). Loose: carries its speed through, and swings a little past. */
-export function curve(keys: Key[], time: number, loose = false): number[] {
+/** Smooth curve through keys that never overshoots one (monotone cubic). */
+export function curve(keys: Key[], time: number): number[] {
     const last = keys.length - 1;
     if (time <= keys[0][0]) return keys[0].slice(1);
     if (time >= keys[last][0]) return keys[last].slice(1);
     let i = 0;
     while (time > keys[i + 1][0]) i++;
-    return keys[i].slice(1).map((_, index) => between(keys, i, index + 1, time, loose));
+    return keys[i].slice(1).map((_, index) => between(keys, i, index + 1, time));
 }
 
 /** One value of the curve, between key `i` and the next. */
-export function between(keys: Key[], i: number, v: number, time: number, loose: boolean): number {
+export function between(keys: Key[], i: number, v: number, time: number): number {
     const last = keys.length - 1;
     const [a, b] = [keys[i][v], keys[i + 1][v]];
     const span = keys[i + 1][0] - keys[i][0];
@@ -19,7 +19,6 @@ export function between(keys: Key[], i: number, v: number, time: number, loose: 
     const slope = (k: number) => (k < 0 || k >= last ? 0 : (keys[k + 1][v] - keys[k][v]) / (keys[k + 1][0] - keys[k][0]));
     const tangent = (k: number) => {
         if (k <= 0 || k >= last) return 0;
-        if (loose) return (keys[k + 1][v] - keys[k - 1][v]) / (keys[k + 1][0] - keys[k - 1][0]);
         const [before, after] = [slope(k - 1), slope(k)];
         return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
     };

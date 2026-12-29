@@ -99,10 +99,10 @@ Padanan elemennya:
 
 **Berkas baru:**
 - `src/acting.ts`: semua pose dan jadwalnya, semburan jet, terang visor.
-- `src/opening.ts`: lintasan terbang pembuka. Arah dan kemiringan badan dihitung dari kecepatan dan percepatan lintasan, jadi benar juga saat digulir mundur.
+- `src/flight.ts`: semua lintasan terbang (dulu `src/opening.ts`, hanya pembuka). Lihat "Gerakan mengikuti fisika".
 - `src/world/rig.ts`: rangka 15 tulang, IK kaki dan tangan.
 - `src/follow.ts`: pegas per bagian badan supaya lengan dan kepala menyusul gerakan badan.
-- `src/curve.ts`: spline kunci gerak, versi longgar (boleh melewati sasaran sedikit) dan ketat.
+- `src/curve.ts`: spline kunci gerak yang tidak pernah melewati sasaran.
 - `src/world/debris.ts`: percikan dan debu, satu draw call. `src/world/trail.ts`: jejak cahaya jet.
 
 **Keputusan:**
@@ -125,6 +125,24 @@ Padanan elemennya:
 - `prefers-reduced-motion` dan tanpa WebGL (Edge `--disable-3d-apis`): teks dan tautan tampil.
 - `npm run build` lolos, `php artisan test` 8 lulus.
 - **Belum diuji:** HP sungguhan, laptop tanpa kartu grafis, Safari dan Firefox.
+
+## Gerakan mengikuti fisika (disetujui Candra 2026-12-29)
+
+**Keluhan Candra:** gerakan masih acak dan tidak sesuai jalurnya, tangan bergerak tidak jelas dan tembus badan, terbangnya tidak realistis.
+
+**Penyebab:** pose tangan memakai jadwal sendiri yang lepas dari terbangnya, lengan mengembang mengikuti kecepatan scroll, arah badan berubah-ubah, dan tidak pernah ada pengecekan tembus (tangan masuk dada sampai 19 cm saat berdiri).
+
+**Perbaikan:**
+- `src/flight.ts`: satu lintasan halus untuk pembuka, kota, dan pulang. Arah badan dihitung dari gaya dorong = percepatan + gravitasi + hambatan udara. Cepat berarti rebah searah jalur, pelan berarti tegak, berhenti berarti kaki dulu. Hanya tikungan yang membuatnya miring.
+- Pose di udara (`HANGING`, `DARTING`, `BRAKING`) dicampur dari keadaan terbangnya. Tangan menunjuk layar proyek hanya saat ia diam di depannya.
+- Dihapus: gerakan tangan tanpa alasan, tangan di pinggang, tangan bersilang, goyangan karena scroll.
+- Berdiri dari duduk: tangan kiri menekan lutut, tangan kanan menumpu di atap.
+- `src/director.ts`: kamera berhenti di tiap layar lalu lewat di sisi terbukanya, tidak menembus layar.
+- Kilatan putih dan bintik hitam: shader jet dan jejak cahaya memangkatkan angka negatif di tepi antialias (sampai jutaan kali terlalu terang). Nilainya sekarang dibatasi.
+
+**Cara cek:** `preview/tembus.js` (tidak di-commit) mencari titik tangan dan lengan bawah yang masuk ke badan. Jalankan setiap kali pose diubah.
+
+**Uji:** tembus paling dalam 1,8 cm, sesaat, waktu lengan bawah kiri menekan paha saat berdiri (sebelumnya 19 cm). Selebihnya di bawah 1,5 cm, termasuk saat menyapa. 164 fps di Edge headless (RTX 3050), 50 draw call, 144.530 segitiga. `npm run build` lolos, `php artisan test` 8 lulus. Tampilan 1440x900 dan 390x844 dilihat. **Belum diuji:** HP sungguhan, laptop tanpa kartu grafis, Safari dan Firefox.
 
 ## Standar kualitas (2026-12-28)
 

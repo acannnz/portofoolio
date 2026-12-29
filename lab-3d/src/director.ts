@@ -7,15 +7,25 @@ export const PILOT = new Vector3(0.62, 0, 0.3);
 
 const smooth = (time: number, from: number, to: number) => MathUtils.smoothstep(time, from, to);
 
-// Camera: time, position, look-at, vertical field of view
+// Camera: time, position, look-at, vertical field of view. It lingers at every board, then swings past the open side of it
 function projectKeys(tall: boolean): Key[] {
-    return Array.from({ length: PROJECTS }, (_, index): Key => {
+    return Array.from({ length: PROJECTS }, (_, index): Key[] => {
         const side = index % 2 ? -1 : 1;
         const z = -66 - index * 50;
+        const at = projectAt(index);
+        const past: Key = [at + 0.118, AVENUE.x - side * 5, 7.9, z, AVENUE.x - side * 3.4, 7.6, z - 34, tall ? 54 : 47];
         return tall
-            ? [projectAt(index), AVENUE.x + side * 6.5 - side * 3, 5.5, z + 36, AVENUE.x + side * 6.5, 3.4, z, 52]
-            : [projectAt(index), AVENUE.x - side * 3.2, 7.2, z + 21, AVENUE.x + side * 0.7, 7.7, z, 44];
-    });
+            ? [
+                  [at - 0.040, AVENUE.x + side * 3.2, 5.5, z + 38.5, AVENUE.x + side * 6.5, 3.4, z, 52],
+                  [at + 0.030, AVENUE.x + side * 3.6, 5.5, z + 34.5, AVENUE.x + side * 6.5, 3.4, z, 52],
+                  past,
+              ]
+            : [
+                  [at - 0.040, AVENUE.x - side * 3.1, 7.2, z + 23.5, AVENUE.x + side * 0.7, 7.7, z, 44],
+                  [at + 0.030, AVENUE.x - side * 3.3, 7.2, z + 19.5, AVENUE.x + side * 0.7, 7.7, z, 44],
+                  past,
+              ];
+    }).flat();
 }
 
 const WIDE: Key[] = [
@@ -87,10 +97,15 @@ const NIGHT: Key[] = [[0, 0], [0.9, 0.02], [2, 0.12], [2.85, 0.30], [3.24, 0.46]
 /** Turn of the pilot in degrees: 180 looks at the city, 0 at the visitor. */
 const YAW: Key[] = [[TOUCH, -48], [0.955, -52], [STOP + 0.03, -24], [1.14, -20], [1.8, -14], [2.1, 0], [2.95, 0]];
 
+const keysAt = (time: number, tall: boolean) => (time < CUT ? (tall ? TALL : WIDE) : tall ? TALL_END : WIDE_END);
+export function cameraAt(time: number, tall: boolean): { eye: Vector3; look: Vector3 } {
+    const [x, y, z, lx, ly, lz] = curve(keysAt(time, tall), time);
+    return { eye: new Vector3(x, y, z), look: new Vector3(lx, ly, lz) };
+}
+
 export function pose(time: number, aspect: number, camera: PerspectiveCamera, look: Vector3): void {
     const tall = aspect < 0.9;
-    const keys = time < CUT ? (tall ? TALL : WIDE) : tall ? TALL_END : WIDE_END;
-    const [x, y, z, lx, ly, lz, fov] = curve(keys, time);
+    const [x, y, z, lx, ly, lz, fov] = curve(keysAt(time, tall), time);
     camera.position.set(x, y, z);
     look.set(lx, ly, lz);
     // The framings are composed for 16:10; narrower windows open up so nothing falls off the sides

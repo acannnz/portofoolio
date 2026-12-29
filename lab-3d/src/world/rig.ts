@@ -91,8 +91,6 @@ interface Part {
     late: number;
     /** Name of the spring in follow.ts; none for places and plants. */
     feel?: string;
-    /** May swing past its key. */
-    loose: boolean;
     /** Index of the `plant` value that pins it, or -1. */
     planted: number;
 }
@@ -101,17 +99,17 @@ interface Part {
 export const PARTS: Part[] = [];
 {
     const trunk: [string, number][] = [['hips', 0], ['pelvis', 0], ['spine', 1], ['chest', 2], ['head', 2.5]];
-    for (const [feel, late] of trunk) for (let i = 0; i < 3; i++) PARTS.push({ late, feel, loose: feel !== 'hips', planted: -1 });
+    for (const [feel, late] of trunk) for (let i = 0; i < 3; i++) PARTS.push({ late, feel, planted: -1 });
     for (let side = 0; side < 2; side++) {
         for (const key of ARM_KEYS) {
             const place = 'xyz'.includes(key) || key === 'plant';
             const [feel, late] = key === 'elbow' ? ['elbow', 4] : key === 'wrist' || key === 'flex' ? ['hand', 5.5] : ['upper', 3];
-            PARTS.push(place ? { late: 0, loose: false, planted: -1 } : { late, feel, loose: true, planted: -1 });
+            PARTS.push(place ? { late: 0, planted: -1 } : { late, feel, planted: -1 });
         }
     }
     for (let side = 0; side < 2; side++) {
         const plant = PARTS.length + LEG_KEYS.indexOf('plant');
-        for (const key of LEG_KEYS) PARTS.push({ late: 0, feel: key === 'plant' ? undefined : 'leg', loose: false, planted: plant });
+        for (const key of LEG_KEYS) PARTS.push({ late: 0, feel: key === 'plant' ? undefined : 'leg', planted: plant });
     }
 }
 
