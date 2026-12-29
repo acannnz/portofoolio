@@ -25,7 +25,7 @@ Padanan elemennya:
 - [x] Tahap 3: Bake cahaya atap
 - [x] Tahap 4: Air (genangan dengan pantulan planar)
 - [x] Tahap 5: Interaksi (scroll enam babak). Menunggu penilaian Candra
-- [ ] Tahap 6: Performa dan polesan. Belum: uji FPS di layar tampil dan di HP sungguhan
+- [x] Tahap 6: Performa dan polesan. Lancar di HP Candra (2026-12-29, dilihat langsung, FPS tidak diukur)
 - [x] Tahap 7: Deploy sebagai halaman utama arcand.my.id (2026-12-29)
 
 ## Cara menjalankan
@@ -150,6 +150,7 @@ Padanan elemennya:
 - `noindex` dihapus; ditambah canonical ke `https://arcand.my.id/`, data berbagi tautan, dan `public/bagikan.jpg` (1200x630, dari adegan pembuka). Tautan "Portofolio utama" dihapus.
 - `vite.config.ts` menulis `pilot.glb.gz` dan `roof.glb.gz`; nginx menyajikannya lewat `gzip_static`.
 - Berkas di `lab-3d/public` dipanggil lewat `asset()` (`src/asset.ts`) dengan `?v=` dari isi berkas, karena server menyimpan `.webp` di cache selamanya.
+- Situs langsung dicek 2026-12-29 di 1440x900 dan 390x844: tanpa error, total 1.175 KB. Candra mencobanya di HP: lancar. **Belum diuji:** laptop tanpa kartu grafis, Safari, dan Firefox.
 
 ## Standar kualitas (2026-12-28)
 
