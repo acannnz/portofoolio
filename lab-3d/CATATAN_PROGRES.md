@@ -26,7 +26,7 @@ Padanan elemennya:
 - [x] Tahap 4: Air (genangan dengan pantulan planar)
 - [x] Tahap 5: Interaksi (scroll enam babak). Menunggu penilaian Candra
 - [ ] Tahap 6: Performa dan polesan. Belum: uji FPS di layar tampil dan di HP sungguhan
-- [ ] Tahap 7: Deploy
+- [x] Tahap 7: Deploy sebagai halaman utama arcand.my.id (2026-12-29)
 
 ## Cara menjalankan
 
@@ -143,6 +143,13 @@ Padanan elemennya:
 **Cara cek:** `preview/tembus.js` (tidak di-commit) mencari titik tangan dan lengan bawah yang masuk ke badan. Jalankan setiap kali pose diubah.
 
 **Uji:** tembus paling dalam 1,8 cm, sesaat, waktu lengan bawah kiri menekan paha saat berdiri (sebelumnya 19 cm). Selebihnya di bawah 1,5 cm, termasuk saat menyapa. 164 fps di Edge headless (RTX 3050), 50 draw call, 144.530 segitiga. `npm run build` lolos, `php artisan test` 8 lulus. Tampilan 1440x900 dan 390x844 dilihat. **Belum diuji:** HP sungguhan, laptop tanpa kartu grafis, Safari dan Firefox.
+
+## Tahap 7: halaman utama (dipilih Candra 2026-12-29)
+
+- `routes/web.php`: `/` menyajikan `public/lab/index.html`. Kalau build itu tidak ada (misalnya saat server sedang build ulang), halaman lama (`resources/js/Pages/Home.jsx`) tampil sebagai cadangan. Studi kasus di `/projects/...` tetap memakai Inertia.
+- `noindex` dihapus; ditambah canonical ke `https://arcand.my.id/`, data berbagi tautan, dan `public/bagikan.jpg` (1200x630, dari adegan pembuka). Tautan "Portofolio utama" dihapus.
+- `vite.config.ts` menulis `pilot.glb.gz` dan `roof.glb.gz`; nginx menyajikannya lewat `gzip_static`.
+- Berkas di `lab-3d/public` dipanggil lewat `asset()` (`src/asset.ts`) dengan `?v=` dari isi berkas, karena server menyimpan `.webp` di cache selamanya.
 
 ## Standar kualitas (2026-12-28)
 

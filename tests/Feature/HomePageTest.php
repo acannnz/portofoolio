@@ -2,13 +2,51 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class HomePageTest extends TestCase
 {
-    public function test_home_renders_profile_props(): void
+    /** A public folder of its own, so the tests do not depend on whether lab-3d has been built. */
+    private function publicFolder(?string $page): void
     {
+        $folder = storage_path('framework/testing/public-'.uniqid());
+        File::ensureDirectoryExists("$folder/lab");
+        File::copyDirectory(public_path('build'), "$folder/build");
+        if ($page !== null) {
+            File::put("$folder/lab/index.html", $page);
+        }
+        $this->app->usePublicPath($folder);
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($folder));
+    }
+
+    public function test_home_is_the_3d_page(): void
+    {
+        $this->publicFolder('<h1>Halaman 3D</h1>');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/html; charset=utf-8')
+            ->assertSee('<h1>Halaman 3D</h1>', false);
+    }
+
+    public function test_the_3d_page_may_be_indexed_and_links_every_case_study(): void
+    {
+        $html = file_get_contents(base_path('lab-3d/index.html'));
+
+        $this->assertStringNotContainsString('noindex', $html);
+        foreach (config('portfolio.projects') as $project) {
+            if (isset($project['case_study'])) {
+                $this->assertStringContainsString("/projects/{$project['slug']}", $html);
+            }
+        }
+    }
+
+    public function test_home_falls_back_to_the_earlier_page_without_the_3d_build(): void
+    {
+        $this->publicFolder(null);
+
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page

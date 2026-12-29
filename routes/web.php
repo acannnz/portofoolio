@@ -4,9 +4,14 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home', [
-    'profile' => config('portfolio'),
-]))->name('home');
+// The 3D page built from lab-3d/. Without that build (fresh checkout, or while a deploy rebuilds it) the earlier page steps in.
+Route::get('/', function () {
+    $page = public_path('lab/index.html');
+
+    return is_file($page)
+        ? response(file_get_contents($page))
+        : Inertia::render('Home', ['profile' => config('portfolio')]);
+})->name('home');
 
 Route::get('/projects/{slug}', function (string $slug) {
     $projects = config('portfolio.projects');

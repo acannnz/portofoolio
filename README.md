@@ -1,7 +1,8 @@
 # Portofolio — I Putu Gede Candra Pratama
 
-Portofolio interaktif bertema "mecha": pengunjung menekan **Summon**, lalu scroll untuk memutar
-sequence 240 frame WebP di canvas sambil kartu identitas, skill, dan proyek muncul sebagai HUD.
+Portofolio interaktif bertema "mecha": halaman utama adalah film 3D realtime (three.js) yang digerakkan scroll,
+dibangun dari [lab-3d/](lab-3d/CATATAN_PROGRES.md) ke `public/lab` dan disajikan di `/`. Tanpa hasil build itu,
+halaman lama (sequence 240 frame WebP, `resources/js/Pages/Home.jsx`) tampil sebagai cadangan.
 
 ## Tech stack
 
@@ -33,7 +34,8 @@ composer dev          # server + vite
 
 ## Mengubah konten
 
-Semua teks yang tampil ada di [config/portfolio.php](config/portfolio.php). Gunakan `null`
+Teks halaman utama ditulis langsung di [lab-3d/index.html](lab-3d/index.html); samakan dengan
+[config/portfolio.php](config/portfolio.php), yang dipakai studi kasus dan halaman cadangan. Gunakan `null`
 (bukan `'#'`) untuk link yang belum ada; UI otomatis menyembunyikannya. Nilai `icon` pada skill
 harus salah satu key `ICONS` di `resources/js/Components/Scrolly/constants.js`.
 

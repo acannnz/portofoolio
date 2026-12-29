@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, CanvasTexture, Group, Mesh, PlaneGeometry,
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AVENUE } from './city';
 import { shared, SKY } from './shared';
+import { asset } from '../asset';
 
 const WIDTH = 16;
 const HEIGHT = 9;
@@ -115,7 +116,7 @@ const VERTEX = /* glsl */ `
 export async function buildScreens(): Promise<Screen[]> {
     const loader = new TextureLoader();
     const load = async (name: string) => {
-        const texture = await loader.loadAsync(`${import.meta.env.BASE_URL}karya/${name}.webp`);
+        const texture = await loader.loadAsync(asset(`karya/${name}.webp`));
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = 8;
         return texture;

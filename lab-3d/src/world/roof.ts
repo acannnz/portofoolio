@@ -1,6 +1,7 @@
 import { Mesh, MeshStandardMaterial, NoColorSpace, TextureLoader, type Group, type Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { extend } from './surface';
+import { asset } from '../asset';
 
 export interface Roof {
     mesh: Mesh;
@@ -11,15 +12,14 @@ export interface Roof {
 
 /** The roof from tools/bake_roof.py: baked light, wet concrete made from noise, steel and light strips. */
 export async function loadRoof(): Promise<Roof> {
-    const base = import.meta.env.BASE_URL;
     const textures = new TextureLoader();
     const lightmap = async (name: string) => {
-        const texture = await textures.loadAsync(`${base}roof-${name}.webp`);
+        const texture = await textures.loadAsync(asset(`roof-${name}.webp`));
         texture.colorSpace = NoColorSpace;
         texture.flipY = false;
         return texture;
     };
-    const [gltf, dusk, night] = await Promise.all([new GLTFLoader().loadAsync(`${base}roof.glb`), lightmap('dusk'), lightmap('night')]);
+    const [gltf, dusk, night] = await Promise.all([new GLTFLoader().loadAsync(asset('roof.glb')), lightmap('dusk'), lightmap('night')]);
 
     let mesh: Mesh | undefined;
     (gltf.scene as Group).traverse((object) => {

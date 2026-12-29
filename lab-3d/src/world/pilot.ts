@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRig, type Rig } from './rig';
 import { shared } from './shared';
 import { extend } from './surface';
+import { asset } from '../asset';
 
 /** Colour, roughness, metalness and shader branch per material slot of tools/build_pilot.py. */
 const SLOTS: Record<string, [string, number, number, number]> = {
@@ -300,7 +301,7 @@ void main() {
 
 /** Loads the armoured pilot from tools/finish_pilot.py. */
 export async function loadPilot(): Promise<Pilot> {
-    const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}pilot.glb`);
+    const { scene } = await new GLTFLoader().loadAsync(asset('pilot.glb'));
     const [key, lines, thrust, palms, visor, gaze, bare] = [0, 0, 0, 0, 1, 0, 0].map((value) => ({ value }));
     const material = armourMaterial(key, visor, gaze, bare);
     const group = new Group();
